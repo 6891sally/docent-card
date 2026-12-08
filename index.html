@@ -22,7 +22,7 @@
   .hidden{display:none!important}
   .wrap{max-width:1100px;margin:0 auto;padding:14px 16px 40px}
   .top{display:flex;align-items:center;gap:12px;background:var(--navy);color:#fff;padding:10px 16px}
-  .top h1{font-size:26px;color:var(--gold2)} .top .sp{flex:1}
+  .top h1{font-size:26px;color:var(--gold2);cursor:pointer;-webkit-user-select:none;user-select:none} .top .sp{flex:1}
   .top .who{font-size:18px;opacity:.9}
   .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
   .center{text-align:center}
@@ -60,6 +60,12 @@
   .chip.pr svg{width:30px;height:22px}
   .chiplabel{font-size:15px;color:#8a7a55;margin-top:8px}
   .tip{font-size:16px;color:var(--navy);background:#eef2fb;border-radius:10px;padding:6px 10px;margin-top:6px}
+  .more{margin-top:4px}
+  .moreline{display:flex;gap:6px;align-items:center;margin-top:6px}
+  .moreline .plus{font-family:'Black Han Sans';color:var(--gold);font-size:22px}
+  .moreline input{flex:1;min-width:0;font-size:20px}
+  .moreline .chip{padding:7px 11px}
+  .chip.addmore{background:#fff;border:2px dashed var(--gold);color:#8a6a1d;margin-top:8px}
 
   /* 도슨트 카드(설명판) */
   .placard{background:#fff;border:1px solid #cfc6b0;box-shadow:0 10px 24px rgba(0,0,0,.12);border-radius:4px;padding:22px 26px;position:relative;max-width:760px;margin:0 auto}
@@ -109,7 +115,7 @@
 <body>
 <script>
 // ===================== 선생님이 고칠 곳 =====================
-var API_URL = '';   // 앱스크립트 웹 앱 주소 (비워 두면 이 기기에서만 연습하는 '체험 모드')
+var API_URL = 'https://script.google.com/macros/s/AKfycbx-s1WBXmh10Ost6MO_kF0kuTW1JzbWDbMm3eHpjvywTEv8owkCt81S-X3eFvr4_hM6/exec';   // 앱스크립트 웹 앱 주소 (비워 두면 이 기기에서만 연습하는 '체험 모드')
 var WORKS = [
   { no: 1, title: '산', artist: '박노수', info: '한지에 수묵 담채, 1980년대 중반' },
   { no: 2, title: '크리스털 그릇이 있는 정물', artist: '리히텐슈타인', info: '캔버스에 유채, 아크릴 물감, 1972' },
@@ -122,7 +128,7 @@ var BANNED = ['박노수', '리히텐슈타인', '리히텐', '이동기', '아�
 // ============================================================
 </script>
 
-<div class="top"><h1>🖼️ 꼬마 도슨트 카드</h1><div class="sp"></div><div class="who" id="who"></div>
+<div class="top"><h1 onclick="logoTap()">🖼️ 꼬마 도슨트 카드</h1><div class="sp"></div><div class="who" id="who"></div>
   <button class="ghost hidden" id="btnHome" style="color:#fff;border-color:#fff;padding:6px 12px;font-size:16px" onclick="home()">처음으로</button></div>
 
 <!-- 로그인 -->
@@ -204,6 +210,8 @@ var FEELINGS = ['시원한', '평화로운', '신비로운', '강렬한', '귀�
 var THEMES = ['자연의 아름다움', '동물을 아끼는 마음', '생명의 소중함', '엄마의 사랑', '재미있는 상상', '일상의 즐거움', '풍성하고 행복한 모습'];
 var STAGE_PTS = [100, 70, 50, 30, 0];
 var STAGE_NAME = ['③ 조형 요소와 원리', '② 재료와 표현 방법', '④ 주제와 이유', '① 소재'];
+var MORE_MAX = 2;   // 칸마다 더 쓸 수 있는 문장 수
+var MORE_PH = { 1: '예) 산 아래에는 작은 집도 보여요.', 2: '예) 물을 많이 섞어서 연하게 칠했어요.', 3: '예) 위쪽은 밝고 아래쪽은 어두워서 깊어 보여요.', 4: '예) 사람이 아주 작게 그려져 있어서 자연이 더 커 보여요.' };
 
 // ===================== 공통 =====================
 function $(id) { return document.getElementById(id); }
@@ -357,12 +365,16 @@ function loadGallery() {
 }
 
 // ===================== 도슨트 카드 그리기 =====================
+function moreTxt(c, n) {
+  var m = (c.more || {})[n] || [];
+  return m.map(function (x) { x = String(x).trim(); return x ? ' ' + esc(/[.!?~]$/.test(x) ? x : x + '.') : ''; }).join('');
+}
 function sentences(c) {
   return {
-    s1: '이 작품에는 ' + esc(ga(c.subject)) + ' 있어요.',
-    s2: '작가는 ' + esc(eul(c.material)) + ' 사용해, ' + esc(c.method) + ' 만들었어요.',
-    s3: esc(ga(c.element)) + ' ' + esc(c.principle ? (pr(c.principle) || {}).phrase || c.principle : '') + ' ' + esc(c.feeling) + ' 느낌이 들어요.',
-    s4: '작가는 ' + esc(eul(c.theme)) + ' 말하고 싶었던 것 같아요. 왜냐하면 ' + esc(c.reason),
+    s1: '이 작품에는 ' + esc(ga(c.subject)) + ' 있어요.' + moreTxt(c, 1),
+    s2: '작가는 ' + esc(eul(c.material)) + ' 사용해, ' + esc(c.method) + ' 만들었어요.' + moreTxt(c, 2),
+    s3: esc(ga(c.element)) + ' ' + esc(c.principle ? (pr(c.principle) || {}).phrase || c.principle : '') + ' ' + esc(c.feeling) + ' 느낌이 들어요.' + moreTxt(c, 3),
+    s4: '작가는 ' + esc(eul(c.theme)) + ' 말하고 싶었던 것 같아요. 왜냐하면 ' + esc(c.reason) + (moreTxt(c, 4) && !/[.!?~]$/.test(String(c.reason || '').trim()) ? '.' : '') + moreTxt(c, 4),
     s5: c.chWhat && c.chTo && c.chFeel ? '만약 ' + esc(eul(c.chWhat)) + ' ' + esc(ro(c.chTo)) + ' 바꾸면 ' + esc(c.chFeel) + ' 느낌이 될 거예요.' : ''
   };
 }
@@ -386,10 +398,11 @@ function placard(c, o) {
 var F = {};
 function startWrite(edit) {
   show('write'); $('wPick').classList.remove('hidden'); $('wForm').classList.add('hidden'); $('wPreview').classList.add('hidden'); $('wBig').classList.add('hidden');
-  F = { work: 0, subject: '', material: [], method: '', element: '', principle: '', feeling: '', theme: '', reason: '', chWhat: '', chTo: '', chFeel: '' };
+  F = { work: 0, subject: '', material: [], method: '', element: '', principle: '', feeling: '', theme: '', reason: '', chWhat: '', chTo: '', chFeel: '', more: emptyMore() };
   if (edit) apiGet({ a: 'mine', me: ME.key }).then(function (m) {
-    if (!m.card) return; var c = m.card;
-    F = { work: +c.work, subject: c.subject, material: String(c.material).split(/과 |와 /), method: c.method, element: c.element, principle: c.principle, feeling: c.feeling, theme: c.theme, reason: c.reason, chWhat: c.chWhat || '', chTo: c.chTo || '', chFeel: c.chFeel || '' };
+    if (!m.card) return; var c = m.card, mo = emptyMore();
+    [1, 2, 3, 4].forEach(function (n) { mo[n] = ((c.more || {})[n] || []).slice(0, MORE_MAX).map(String); });
+    F = { work: +c.work, subject: c.subject, material: String(c.material).split(/과 |와 /), method: c.method, element: c.element, principle: c.principle, feeling: c.feeling, theme: c.theme, reason: c.reason, chWhat: c.chWhat || '', chTo: c.chTo || '', chFeel: c.chFeel || '', more: mo };
     renderWorks(); toast('예전에 쓴 카드를 불러왔어요.');
   });
   renderWorks();
@@ -423,17 +436,27 @@ function askCustom(field, label) {
   if (field === 'material') { if (F.material.length >= 2) F.material.shift(); F.material.push(v); } else F[field] = v;
   renderSteps();
 }
+function emptyMore() { return { 1: [], 2: [], 3: [], 4: [] }; }
+function moreBox(n) {
+  var list = F.more[n];
+  return '<div class="more">' + list.map(function (v, i) {
+    return '<div class="moreline"><span class="plus">+</span><input id="more' + n + '_' + i + '" value="' + esc(v) + '" maxlength="80" placeholder="' + MORE_PH[n] + '" oninput="F.more[' + n + '][' + i + ']=this.value">' +
+      '<button class="chip" onclick="delMore(' + n + ',' + i + ')" aria-label="문장 지우기">✕</button></div>';
+  }).join('') + (list.length < MORE_MAX ? '<button class="chip addmore" onclick="addMore(' + n + ')">＋ 문장 더 쓰기</button>' : '') + '</div>';
+}
+function addMore(n) { if (F.more[n].length >= MORE_MAX) return; F.more[n].push(''); renderSteps(); var e = $('more' + n + '_' + (F.more[n].length - 1)); if (e) e.focus(); }
+function delMore(n, i) { F.more[n].splice(i, 1); renderSteps(); }
 function matStr() { return F.material.length === 2 ? wa(F.material[0], F.material[1]) : (F.material[0] || ''); }
 function renderSteps() {
   var p = pr(F.principle);
   var h =
     '<div class="step" id="st1"><div class="h"><b>①</b> 소재 — 무엇이 있나요? (힌트 4)</div>' +
-    '<div class="sent">이 작품에는 ' + inp('subject', '예) 사람, 과일', 220) + ' 이/가 있어요.</div></div>' +
+    '<div class="sent">이 작품에는 ' + inp('subject', '예) 사람, 과일', 220) + ' 이/가 있어요.</div>' + moreBox(1) + '</div>' +
 
     '<div class="step" id="st2"><div class="h"><b>②</b> 재료와 표현 방법 (힌트 2)</div>' +
     '<div class="sent">작가는 ' + slot(matStr() ? eul(matStr()) : '', '재료를') + ' 사용해, ' + slot(F.method, '어떻게') + ' 만들었어요.</div>' +
     '<div class="chiplabel">재료 (2개까지)</div>' + chips(MATERIALS, F.material, 'setMat', true).replace('</div>', custom('material', '재료') + '</div>') +
-    '<div class="chiplabel">표현 방법</div>' + chips(METHODS, F.method, 'setMethod').replace(/<\/div>$/, custom('method', '표현 방법') + '</div>') + '</div>' +
+    '<div class="chiplabel">표현 방법</div>' + chips(METHODS, F.method, 'setMethod').replace(/<\/div>$/, custom('method', '표현 방법') + '</div>') + moreBox(2) + '</div>' +
 
     '<div class="step" id="st3"><div class="h"><b>③</b> 조형 요소와 원리, 느낌 (힌트 1 · 가장 먼저 보여요!)</div>' +
     '<div class="sent">' + slot(F.element ? ga(F.element) : '', '요소가') + ' ' + slot(p ? p.phrase : '', '원리') + ' ' + slot(F.feeling, '어떤') + ' 느낌이 들어요.</div>' +
@@ -441,13 +464,13 @@ function renderSteps() {
     '<div class="chiplabel">조형 원리 (그림을 보고 골라요)</div><div class="chips">' + PRINCIPLES.map(function (x) {
       return '<button class="chip pr' + (F.principle === x.k ? ' on' : '') + '" onclick="setPr(\'' + x.k + '\')"><svg viewBox="0 0 32 22">' + x.svg + '</svg>' + x.k + '</button>';
     }).join('') + '</div>' + (p ? '<div class="tip">💡 ' + p.k + ': ' + p.tip + '</div>' : '') +
-    '<div class="chiplabel">느낌</div>' + chips(FEELINGS, F.feeling, 'setFeel').replace(/<\/div>$/, custom('feeling', '느낌') + '</div>') + '</div>' +
+    '<div class="chiplabel">느낌</div>' + chips(FEELINGS, F.feeling, 'setFeel').replace(/<\/div>$/, custom('feeling', '느낌') + '</div>') + moreBox(3) + '</div>' +
 
     '<div class="step" id="st4"><div class="h"><b>④</b> 주제 — 작가는 무엇을 말하고 싶었을까? (힌트 3)</div>' +
     '<div class="sent">작가는 ' + slot(F.theme ? eul(F.theme) : '', '무엇을') + ' 말하고 싶었던 것 같아요.</div>' +
     chips(THEMES, F.theme, 'setTheme').replace(/<\/div>$/, custom('theme', '주제') + '</div>') +
     '<div class="sent" style="margin-top:8px">왜냐하면 <textarea id="reason" rows="2" style="width:100%;font-size:20px" placeholder="작품에서 본 것을 근거로 써요. 예) 큰 산 앞에 사람이 아주 작게 그려져 있어서" oninput="F.reason=this.value;markOk()">' + esc(F.reason) + '</textarea></div>' +
-    '<div style="font-size:15px;color:#8a7a55">✍️ 이 칸은 꼭 직접 써야 제출할 수 있어요.</div></div>' +
+    '<div style="font-size:15px;color:#8a7a55">✍️ 이 칸은 꼭 직접 써야 제출할 수 있어요.</div>' + moreBox(4) + '</div>' +
 
     '<div class="step opt" id="st5"><div class="h"><b>⑤</b> ★ 도전 (안 써도 돼요) — 형식을 바꾸면 느낌이 어떻게 달라질까?</div>' +
     '<div class="sent">만약 ' + inp('chWhat', '예) 파란 산', 170) + ' 을/를 ' + inp('chTo', '예) 빨간색', 150) + ' (으)로 바꾸면 ' + inp('chFeel', '예) 무서운', 150) + ' 느낌이 될 거예요.</div></div>';
@@ -465,8 +488,14 @@ function okList() {
 function markOk() { var ok = okList(); for (var i = 1; i <= 5; i++) { var e = $('st' + i); if (e) e.classList.toggle('ok', ok[i - 1]); } }
 function cardObj() {
   return { work: F.work, subject: F.subject.trim(), material: matStr(), method: F.method, element: F.element, principle: F.principle, feeling: F.feeling,
-    theme: F.theme, reason: F.reason.trim().replace(/[<>]/g, ''), chWhat: F.chWhat.trim(), chTo: F.chTo.trim(), chFeel: F.chFeel.trim() };
+    theme: F.theme, reason: F.reason.trim().replace(/[<>]/g, ''), chWhat: F.chWhat.trim(), chTo: F.chTo.trim(), chFeel: F.chFeel.trim(), more: cleanMore() };
 }
+function cleanMore() {
+  var o = {};
+  [1, 2, 3, 4].forEach(function (n) { var m = F.more[n].map(function (x) { return x.trim().replace(/[<>]/g, ''); }).filter(Boolean); if (m.length) o[n] = m; });
+  return o;
+}
+function moreAll(c) { var m = c.more || {}; return Object.keys(m).map(function (k) { return m[k].join(' '); }).join(' '); }
 function suggestGrade(c) {
   var r = c.reason.replace(/\s/g, '').length;
   if (r < 10) return '하';
@@ -476,7 +505,7 @@ function suggestGrade(c) {
 function preview() {
   var ok = okList(), names = ['① 소재', '② 재료와 표현 방법', '③ 조형 요소·원리·느낌', '④ 주제와 왜냐하면(8글자 이상)'];
   for (var i = 0; i < 4; i++) if (!ok[i]) { $('wMsg').textContent = names[i] + ' 칸을 채워 주세요.'; $('st' + (i + 1)).scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-  var c = cardObj(), all = [c.subject, c.material, c.method, c.feeling, c.theme, c.reason, c.chWhat, c.chTo, c.chFeel].join(' ').replace(/\s/g, '');
+  var c = cardObj(), all = [c.subject, c.material, c.method, c.feeling, c.theme, c.reason, c.chWhat, c.chTo, c.chFeel, moreAll(c)].join(' ').replace(/\s/g, '');
   var bad = BANNED.filter(function (b) { return all.indexOf(b.replace(/\s/g, '')) >= 0; });
   if (bad.length) { $('wMsg').textContent = '앗! "' + bad[0] + '"은(는) 작가 이름이나 제목이라 쓸 수 없어요. 다른 말로 바꿔 주세요.'; return; }
   $('wMsg').textContent = '';
@@ -540,10 +569,24 @@ function nextCard() {
 
 // ===================== 선생님 화면 =====================
 var T = { pin: '', data: null, tab: 'fame', timer: null };
+// 맨 위 「꼬마 도슨트 카드」 제목을 빠르게 세 번 누르면 선생님 화면
+var TAP = { n: 0, t: 0 };
+function logoTap() {
+  var now = Date.now(); TAP.n = now - TAP.t < 700 ? TAP.n + 1 : 1; TAP.t = now;
+  if (TAP.n >= 3 && $('teacher').classList.contains('hidden')) { TAP.n = 0; clearInterval(homeTimer); loadImages().then(teacherStart); }
+}
+function leaveTeacher() {
+  clearInterval(T.timer); T.pin = ''; T.data = null; closeModal();
+  if (/[?&]teacher/.test(location.search)) history.replaceState(null, '', location.pathname);
+  try { ME = JSON.parse(ls('me') || 'null'); } catch (e) { ME = null; }
+  $('who').textContent = ''; if (ME) home(); else show('login');
+}
 function teacherStart() {
   show('teacher'); $('who').textContent = '선생님 화면';
   $('teacher').innerHTML = '<div class="box" style="max-width:420px;margin:50px auto;text-align:center"><h2 style="font-size:30px">선생님 비밀번호</h2><br>' +
-    '<input id="pin" type="password" style="width:160px;text-align:center"> <button onclick="T.pin=$(\'pin\').value;loadAll()">확인</button>' + (DEMO ? '<div style="margin-top:10px;color:#888">체험 모드 비밀번호: 1234</div>' : '') + '</div>';
+    '<input id="pin" type="password" inputmode="numeric" style="width:160px;text-align:center" onkeydown="if(event.key===\'Enter\'){T.pin=this.value;loadAll()}"> <button onclick="T.pin=$(\'pin\').value;loadAll()">확인</button>' + (DEMO ? '<div style="margin-top:10px;color:#888">체험 모드 비밀번호: 1234</div>' : '') +
+    '<div style="margin-top:16px"><button class="ghost" onclick="leaveTeacher()">← 학생 화면으로</button></div></div>';
+  setTimeout(function () { if ($('pin')) $('pin').focus(); }, 50);
 }
 function loadAll() {
   apiGet({ a: 'all', pin: T.pin }).then(function (d) {
@@ -565,7 +608,7 @@ function renderTeacher(quiet) {
   if (quiet && !$('modal').classList.contains('hidden')) return;
   var d = T.data, S = stats(), list = Object.keys(S.by).map(function (k) { return S.by[k]; });
   var h = '<div class="row" style="margin:8px 0"><h2 style="font-size:30px;color:var(--navy)">🎛️ 선생님 화면</h2><div style="flex:1"></div>' +
-    '<span>카드 <b>' + d.cards.length + '</b>장 · 응답 <b>' + d.answers.length + '</b>개</span> <button class="ghost" onclick="loadAll()">새로고침</button></div>' +
+    '<span>카드 <b>' + d.cards.length + '</b>장 · 응답 <b>' + d.answers.length + '</b>개</span> <button class="ghost" onclick="loadAll()">새로고침</button> <button class="ghost" onclick="leaveTeacher()">나가기</button></div>' +
     '<div class="row phase">' + [['write', '✏️ 카드 쓰기'], ['quiz', '🕵️ 퀴즈'], ['done', '📜 결과 공개']].map(function (p) {
       return '<button class="' + (d.phase === p[0] ? 'on' : 'ghost') + '" onclick="setPhase(\'' + p[0] + '\')">' + p[1] + '</button>';
     }).join('') + '<div style="flex:1"></div><button class="red" style="font-size:15px" onclick="resetAll()">전체 지우기</button></div>' +
