@@ -34,9 +34,15 @@
   #login h1{font-size:44px;color:var(--navy)}
 
   /* 작품 고르기 */
-  .works{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  .works{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
   .work{background:#fff;border:3px solid var(--line);border-radius:12px;padding:6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--ink);box-shadow:none}
-  .work img{width:100%;height:120px;object-fit:contain;background:#eee;border-radius:6px}
+  .work img{width:100%;height:110px;object-fit:contain;background:#eee;border-radius:6px}
+  #quiz .works{gap:8px} #quiz .work{padding:4px;gap:2px} #quiz .work img{height:72px} #quiz .work .no{font-size:18px}
+  #quiz .placard{padding:14px 22px} #quiz .placard p{margin:6px 0}
+  @media (min-width:900px){
+    #quiz .qgrid{display:grid;grid-template-columns:1fr 430px;gap:16px;align-items:start}
+    #quiz .qgrid .works{grid-template-columns:repeat(3,1fr)} #quiz .qgrid .work img{height:58px}
+  }
   .work.sel{border-color:var(--gold);background:#fff6dd;box-shadow:0 0 0 3px var(--gold2)}
   .work .no{font-family:'Black Han Sans';font-size:22px;color:var(--navy)}
   .work.out{opacity:.25;pointer-events:none;position:relative}
@@ -120,11 +126,19 @@ var WORKS = [
   { no: 1, title: '산', artist: '박노수', info: '한지에 수묵 담채, 1980년대 중반' },
   { no: 2, title: '크리스털 그릇이 있는 정물', artist: '리히텐슈타인', info: '캔버스에 유채, 아크릴 물감, 1972' },
   { no: 3, title: '국수를 먹는 아토마우스', artist: '이동기', info: '캔버스에 아크릴 물감, 2003' },
-  { no: 4, title: '1,025', artist: '윤석남', info: '나무에 아크릴 물감, 2008' },
-  { no: 5, title: '닭이 먼저일까? 달걀이 먼저일까?', artist: '카일 빈', info: '달걀 껍데기, 2011' }
+  { no: 4, title: '흰 소', artist: '이중섭', info: '종이에 유채, 1950년대' },
+  { no: 5, title: '닭이 먼저일까? 달걀이 먼저일까?', artist: '카일 빈', info: '달걀 껍데기, 2011' },
+  { no: 6, title: '빨강, 파랑, 노랑의 구성', artist: '몬드리안', info: '캔버스에 유채, 1930' },
+  { no: 7, title: '별이 빛나는 밤', artist: '고흐', info: '캔버스에 유채, 1889' },
+  { no: 8, title: '우주 05-IV-71 #200', artist: '김환기', info: '캔버스에 유채, 1971' },
+  { no: 9, title: '호박', artist: '쿠사마 야요이', info: '' },
+  { no: 10, title: '씨름', artist: '김홍도', info: '종이에 수묵 담채, 18세기' },
+  { no: 11, title: '이카로스', artist: '마티스', info: '종이 오려 붙이기, 1947' }
 ];
 // 카드에 쓰면 안 되는 말(작가 이름·작품 제목)
-var BANNED = ['박노수', '리히텐슈타인', '리히텐', '이동기', '아토마우스', '윤석남', '1,025', '1025', '카일', '닭이 먼저', '달걀이 먼저', '크리스털 그릇'];
+// '산', '흰 소', '호박', '씨름', '우주'처럼 소재와 같은 낱말은 일부러 막지 않았어요(소재를 쓸 수 있어야 하니까요).
+var BANNED = ['박노수', '리히텐슈타인', '리히텐', '이동기', '아토마우스', '카일', '닭이 먼저', '달걀이 먼저', '크리스털 그릇',
+  '이중섭', '몬드리안', '노랑의 구성', '고흐', '별이 빛나는 밤', '김환기', '우주05', '쿠사마', '야요이', '김홍도', '마티스', '이카로스'];
 // ============================================================
 </script>
 
@@ -189,8 +203,9 @@ var BANNED = ['박노수', '리히텐슈타인', '리히텐', '이동기', '아�
 
 <script>
 // ===================== 낱말 은행 =====================
-var MATERIALS = ['먹', '한지', '물감', '아크릴 물감', '기름 물감', '캔버스', '나무', '달걀 껍데기', '천'];
-var METHODS = ['번지게 칠해서', '진하고 매끈하게 칠해서', '굵은 검은 선으로 테두리를 그려서', '붓으로 선을 그어서', '나무를 깎아서 입체로', '조각을 하나하나 붙여서', '점을 콕콕 찍어서', '같은 무늬를 반복해 그려서', '여러 색을 덧칠해서'];
+var MATERIALS = ['먹', '한지', '종이', '색종이', '물감', '아크릴 물감', '기름 물감', '캔버스', '나무', '달걀 껍데기', '천'];
+var METHODS = ['번지게 칠해서', '진하고 매끈하게 칠해서', '굵은 검은 선으로 테두리를 그려서', '붓으로 선을 그어서', '붓 자국을 살려 힘차게 칠해서', '소용돌이치듯 붓질을 해서',
+  '곧은 선으로 네모 칸을 나누어서', '종이를 오려 붙여서', '나무를 깎아서 입체로', '조각을 하나하나 붙여서', '점을 콕콕 찍어서', '같은 무늬를 반복해 그려서', '여러 색을 덧칠해서'];
 var ELEMENTS = ['점', '선', '면', '색', '모양', '질감', '공간'];
 var PRINCIPLES = [
   { k: '반복', phrase: '반복되어 있어서', tip: '같은 모양이나 색이 여러 번 나와요.',
@@ -206,8 +221,9 @@ var PRINCIPLES = [
   { k: '통일', phrase: '통일되어 있어서', tip: '비슷한 색이나 모양끼리 잘 어울려 보여요.',
     svg: '<rect x="2" y="6" width="8" height="10" rx="2" fill="#4a6fa5"/><rect x="12" y="6" width="8" height="10" rx="2" fill="#5b7fb5"/><rect x="22" y="6" width="8" height="10" rx="2" fill="#3c5f95"/>' }
 ];
-var FEELINGS = ['시원한', '평화로운', '신비로운', '강렬한', '귀여운', '재미있는', '신기한', '따뜻한', '쓸쓸한', '웅장한', '정신없는', '슬픈'];
-var THEMES = ['자연의 아름다움', '동물을 아끼는 마음', '생명의 소중함', '엄마의 사랑', '재미있는 상상', '일상의 즐거움', '풍성하고 행복한 모습'];
+var FEELINGS = ['시원한', '평화로운', '신비로운', '강렬한', '힘찬', '귀여운', '재미있는', '신기한', '따뜻한', '깔끔한', '꿈꾸는 듯한', '쓸쓸한', '웅장한', '정신없는', '슬픈'];
+var THEMES = ['자연의 아름다움', '동물을 아끼는 마음', '생명의 소중함', '힘찬 생명력', '엄마의 사랑', '재미있는 상상', '꿈과 신비로움', '질서와 조화',
+  '함께 어울리는 즐거움', '자유를 향한 꿈', '일상의 즐거움', '풍성하고 행복한 모습'];
 var STAGE_PTS = [100, 70, 50, 30, 0];
 var STAGE_NAME = ['③ 조형 요소와 원리', '② 재료와 표현 방법', '④ 주제와 이유', '① 소재'];
 var MORE_MAX = 2;   // 칸마다 더 쓸 수 있는 문장 수
@@ -291,13 +307,29 @@ var Mock = {
 var IMG = {};
 function loadImages() {
   if (DEMO) { IMG = Mock.get({ a: 'images' }); return Promise.resolve(); }
-  try { var c = JSON.parse(ls('img') || 'null'); if (c && c.url === API_URL && c.data && Object.keys(c.data).length) { IMG = c.data; return Promise.resolve(); } } catch (e) { }
+  // 저장해 둔 그림: 모든 작품 그림이 있으면 계속 쓰고, 빠진 그림이 있으면 5분 뒤 다시 받아요(드라이브에 새로 올린 그림 반영)
+  try {
+    var c = JSON.parse(ls('img') || 'null');
+    if (c && c.url === API_URL && c.data) {
+      var full = WORKS.every(function (w) { return c.data[w.no]; });
+      if (full || Date.now() - (c.t || 0) < 5 * 60 * 1000) { IMG = c.data; return Promise.resolve(); }
+    }
+  } catch (e) { }
   toast('작품 그림을 불러오는 중…', 8000);
   return apiGet({ a: 'images' }).then(function (r) {
     if (r.error) { toast(r.error, 5000); return; }
-    IMG = r; ls('img', JSON.stringify({ url: API_URL, data: r })); $('toast').classList.add('hidden');
+    IMG = r; ls('img', JSON.stringify({ url: API_URL, t: Date.now(), data: r })); $('toast').classList.add('hidden');
   }).catch(function () { toast('그림을 불러오지 못했어요. 새로고침해 주세요.', 5000); });
 }
+// 그림이 아직 없는 작품은 '그림 준비 중' 칸으로 보여요
+function placeholder(no) {
+  var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="#ece7dc"/>' +
+    '<text x="150" y="95" font-size="40" text-anchor="middle" fill="#9a8a65" font-family="sans-serif">' + (no || '') + '</text>' +
+    '<text x="150" y="140" font-size="24" text-anchor="middle" fill="#9a8a65" font-family="sans-serif">그림 준비 중</text></svg>';
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+function pic(no) { return IMG[no] || placeholder(no); }
+document.addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'IMG' && !t.dataset.ph) { t.dataset.ph = 1; t.src = placeholder(''); } }, true);
 function workName(no) { var w = WORKS.filter(function (x) { return x.no === no; })[0]; return w ? w.artist + ' 〈' + w.title + '〉' : ''; }
 
 // ===================== 로그인 =====================
@@ -409,18 +441,18 @@ function startWrite(edit) {
 }
 function renderWorks() {
   $('wWorks').innerHTML = WORKS.map(function (w) {
-    return '<button class="work' + (F.work === w.no ? ' sel' : '') + '" onclick="pickWork(' + w.no + ')"><img src="' + (IMG[w.no] || '') + '" alt=""><span class="no">' + w.no + '번</span></button>';
+    return '<button class="work' + (F.work === w.no ? ' sel' : '') + '" onclick="pickWork(' + w.no + ')"><img src="' + pic(w.no) + '" alt=""><span class="no">' + w.no + '번</span></button>';
   }).join('');
 }
 function pickWork(n) {
   F.work = n; renderWorks();
   $('wBig').classList.remove('hidden');
-  $('wBig').innerHTML = '<img class="big" src="' + (IMG[n] || '') + '"><div class="row" style="justify-content:center;margin-top:10px"><button class="gold" style="font-size:22px;padding:14px 30px" onclick="goForm()">' + n + '번 작품으로 쓸래요 →</button></div>';
+  $('wBig').innerHTML = '<img class="big" src="' + pic(n) + '"><div class="row" style="justify-content:center;margin-top:10px"><button class="gold" style="font-size:22px;padding:14px 30px" onclick="goForm()">' + n + '번 작품으로 쓸래요 →</button></div>';
   $('wBig').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 function goForm() { $('wPick').classList.add('hidden'); $('wForm').classList.remove('hidden'); renderSteps(); window.scrollTo(0, 0); }
 function backToPick() { $('wForm').classList.add('hidden'); $('wPick').classList.remove('hidden'); }
-function showWork() { modal('<img class="big" style="max-height:80vh" src="' + (IMG[F.work] || '') + '"><div class="center" style="margin-top:10px"><button onclick="closeModal()">닫기</button></div>'); }
+function showWork() { modal('<img class="big" style="max-height:80vh" src="' + pic(F.work) + '"><div class="center" style="margin-top:10px"><button onclick="closeModal()">닫기</button></div>'); }
 
 function chips(list, cur, fn, multi) {
   return '<div class="chips">' + list.map(function (x) {
@@ -510,7 +542,7 @@ function preview() {
   if (bad.length) { $('wMsg').textContent = '앗! "' + bad[0] + '"은(는) 작가 이름이나 제목이라 쓸 수 없어요. 다른 말로 바꿔 주세요.'; return; }
   $('wMsg').textContent = '';
   $('wForm').classList.add('hidden'); $('wPreview').classList.remove('hidden');
-  $('pv').innerHTML = '<div class="row" style="align-items:flex-start;gap:16px"><img src="' + (IMG[F.work] || '') + '" style="width:260px;border-radius:10px;background:#eee"><div style="flex:1;min-width:300px">' +
+  $('pv').innerHTML = '<div class="row" style="align-items:flex-start;gap:16px"><img src="' + pic(F.work) + '" style="width:260px;border-radius:10px;background:#eee"><div style="flex:1;min-width:300px">' +
     placard(c, { full: true, sign: ME.name }) + '</div></div>' + (ok[4] ? '' : '<div class="tip" style="margin-top:12px">⭐ ⑤ 도전 칸까지 쓰면 더 멋진 도슨트가 돼요!</div>');
   window.scrollTo(0, 0);
 }
@@ -538,15 +570,15 @@ function renderQuiz() {
   if (Q.finished) {
     var right = Q.out.indexOf(c.work) < 0 && Q.stage < 4;
     h += '<div class="result ' + (right ? 'ok' : 'no') + ' pop">' + (right ? '🎉 정답! +' + STAGE_PTS[Q.stage] + '점' : '😅 아쉬워요! 정답은 ' + c.work + '번이에요') + '</div>' +
-      '<div class="row" style="align-items:flex-start;gap:16px"><img src="' + (IMG[c.work] || '') + '" style="width:240px;border-radius:10px"><div style="flex:1;min-width:300px">' +
+      '<div class="row" style="align-items:flex-start;gap:16px"><img src="' + pic(c.work) + '" style="width:240px;border-radius:10px"><div style="flex:1;min-width:300px">' +
       placard(c, { full: true, title: true, sign: SHOW_WRITER ? c.name : '' }) + '</div></div>' +
       '<div class="center" style="margin-top:16px"><button class="gold" style="font-size:22px;padding:14px 34px" onclick="nextCard()">' + (Q.i < Q.cards.length - 1 ? '다음 카드 →' : '결과 보기 →') + '</button></div>';
   } else {
-    h += placard(c, { stage: Q.stage }) +
-      '<div class="center" style="margin:14px 0 8px;font-size:21px">어떤 작품일까요? 지금 맞히면 <b style="color:var(--gold)">' + STAGE_PTS[Q.stage] + '점</b></div>' +
+    h += '<div class="qgrid"><div>' + placard(c, { stage: Q.stage }) +
+      '<div class="center" style="margin:14px 0 8px;font-size:21px">어떤 작품일까요? 지금 맞히면 <b style="color:var(--gold)">' + STAGE_PTS[Q.stage] + '점</b></div></div>' +
       '<div class="works">' + WORKS.map(function (w) {
-        return '<button class="work' + (Q.out.indexOf(w.no) >= 0 ? ' out' : '') + '" onclick="guess(' + w.no + ')"><img src="' + (IMG[w.no] || '') + '"><span class="no">' + w.no + '번</span></button>';
-      }).join('') + '</div>';
+        return '<button class="work' + (Q.out.indexOf(w.no) >= 0 ? ' out' : '') + '" onclick="guess(' + w.no + ')"><img src="' + pic(w.no) + '"><span class="no">' + w.no + '번</span></button>';
+      }).join('') + '</div></div>';
   }
   $('quiz').innerHTML = h;
 }
@@ -625,7 +657,7 @@ function renderTeacher(quiet) {
     T.w = T.w || 1;
     h += '<div class="row">' + WORKS.map(function (w) { return '<button class="' + (T.w === w.no ? '' : 'ghost') + '" onclick="T.w=' + w.no + ';renderTeacher()">' + w.no + '번</button>'; }).join('') + '</div>';
     var cs = list.filter(function (x) { return +x.c.work === T.w; });
-    h += '<div class="row" style="align-items:flex-start;gap:16px;margin-top:12px"><img src="' + (IMG[T.w] || '') + '" style="width:300px;border-radius:10px"><div style="flex:1">' +
+    h += '<div class="row" style="align-items:flex-start;gap:16px;margin-top:12px"><img src="' + pic(T.w) + '" style="width:300px;border-radius:10px"><div style="flex:1">' +
       '<h3 style="font-size:24px">' + esc(workName(T.w)) + '</h3><div style="color:#7a6a45">' + cs.length + '명이 이 작품을 골랐어요. 느낌과 주제가 어떻게 다른지 함께 비교해 보세요.</div>' +
       '<table style="margin-top:10px"><tr><th>이름</th><th>조형 · 느낌</th><th>주제</th></tr>' + cs.map(function (x) {
         return '<tr><td>' + esc(x.c.name) + '</td><td class="l">' + esc(x.c.element) + ' · ' + esc(x.c.principle) + ' · <b>' + esc(x.c.feeling) + '</b></td><td class="l">' + esc(x.c.theme) + '</td></tr>';
