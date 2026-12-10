@@ -130,8 +130,8 @@ var WORKS = [
   { no: 5, title: '닭이 먼저일까? 달걀이 먼저일까?', artist: '카일 빈', info: '달걀 껍데기, 2011' },
   { no: 6, title: '빨강, 파랑, 노랑의 구성', artist: '몬드리안', info: '캔버스에 유채, 1930' },
   { no: 7, title: '별이 빛나는 밤', artist: '고흐', info: '캔버스에 유채, 1889' },
-  { no: 8, title: '우주 05-IV-71 #200', artist: '김환기', info: '캔버스에 유채, 1971' },
-  { no: 9, title: '호박', artist: '쿠사마 야요이', info: '' },
+  { no: 8, title: '우주 05-IV-71 #200', artist: '김환기', info: '캔버스에 유채, 1971', ext: 'webp' },   // ext: 체험 모드에서 img 폴더 그림 확장자(없으면 jpg)
+  { no: 9, title: '호박', artist: '쿠사마 야요이', info: '', ext: 'webp' },
   { no: 10, title: '씨름', artist: '김홍도', info: '종이에 수묵 담채, 18세기' },
   { no: 11, title: '이카로스', artist: '마티스', info: '종이 오려 붙이기, 1947' }
 ];
@@ -246,14 +246,32 @@ function show(id) { ['login', 'shome', 'write', 'quiz', 'teacher'].forEach(funct
 
 // ===================== 서버 (앱스크립트 / 체험 모드) =====================
 var DEMO = !API_URL;
+// 앱스크립트 웹 앱은 가끔 응답 없이 오래 멈춰요. 정해진 시간이 지나면 끊고 다시 보내요.
+// (카드는 같은 학생이면 덮어쓰고, 퀴즈 답은 중복 저장을 막기 때문에 다시 보내도 안전해요)
+function fetchRetry(url, opt, ms, tries) {
+  return new Promise(function (resolve, reject) {
+    var n = 0;
+    (function go() {
+      n++;
+      var ctl = window.AbortController ? new AbortController() : null, done = false;
+      var timer = setTimeout(function () { if (ctl) ctl.abort(); fail(new Error('timeout')); }, ms);
+      function fail(err) { if (done) return; done = true; clearTimeout(timer); if (n < tries) go(); else reject(err); }
+      var o = {}; for (var k in opt) o[k] = opt[k]; if (ctl) o.signal = ctl.signal;
+      fetch(url, o).then(function (r) { return r.json(); }).then(function (j) {
+        if (done) return; done = true; clearTimeout(timer); resolve(j);
+      }).catch(fail);
+    })();
+  });
+}
 function apiGet(params) {
   if (DEMO) return Promise.resolve(Mock.get(params));
   var q = Object.keys(params).map(function (k) { return k + '=' + encodeURIComponent(params[k]); }).join('&');
-  return fetch(API_URL + '?' + q + '&t=' + Date.now()).then(function (r) { return r.json(); });
+  var big = params.a === 'images' || params.a === 'all';
+  return fetchRetry(API_URL + '?' + q + '&t=' + Date.now(), {}, big ? 25000 : 8000, 4);
 }
 function apiPost(body) {
   if (DEMO) return Promise.resolve(Mock.post(body));
-  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); });
+  return fetchRetry(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }, 15000, 4);
 }
 // 체험 모드: 이 기기 안에서만 앱스크립트처럼 동작
 var Mock = {
@@ -263,7 +281,7 @@ var Mock = {
   get: function (p) {
     var d = this.db(), self = this;
     if (p.a === 'boot') return { phase: d.phase, showWriter: true };
-    if (p.a === 'images') { var r = {}; WORKS.forEach(function (w) { r[w.no] = 'img/' + w.no + '.jpg'; }); return r; }
+    if (p.a === 'images') { var r = {}; WORKS.forEach(function (w) { r[w.no] = 'img/' + w.no + '.' + (w.ext || 'jpg'); }); return r; }
     if (p.a === 'mine') {
       var c = d.cards.filter(function (x) { return self.key(x) === p.me; })[0], res = { card: c || null, solved: [], detective: 0 };
       d.answers.forEach(function (a) { if (a.me === p.me) { res.solved.push(a.cardId); res.detective += a.pts; } });
