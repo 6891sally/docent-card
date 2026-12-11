@@ -610,12 +610,12 @@ function myBox(mine) {
 function showMine(id) {
   var mine = HOME.mine, c = (mine.cards || []).filter(function (x) { return x.id === id; })[0], h = '';
   if (!c) return;
-  var canEdit = PHASE === 'write' && !c.count;
+  var canEdit = PHASE === 'write';   // 친구가 푼 카드도 문장은 고칠 수 있어요(작품은 그대로)
   if (c.count) {
     var st = c.stages || [0, 0, 0, 0, 0], mx = Math.max.apply(null, st.concat([1]));
     h += '<div class="box" style="margin-bottom:14px"><div>친구 ' + c.count + '명이 풀었어요 (평균 ' + c.avg + '점). 몇 번째 힌트에서 맞혔을까?</div><div class="bars" style="height:90px">' +
       st.map(function (n, i) { return '<div style="height:' + (n / mx * 100) + '%"><span>' + ['힌트1', '힌트2', '힌트3', '힌트4', '못 맞힘'][i] + ' ' + n + '명</span></div>'; }).join('') + '</div><div style="height:26px"></div>' +
-      (PHASE === 'write' ? '<div style="font-size:15px;color:#8a7a55">친구가 이미 이 카드를 풀어서 이제 고칠 수 없어요.</div>' : '') + '</div>';
+      (PHASE === 'write' ? '<div style="font-size:15px;color:#8a7a55">친구가 이미 푼 카드라 작품은 바꿀 수 없지만, 문장은 고칠 수 있어요.</div>' : '') + '</div>';
   } else h += '<div class="tip" style="margin-bottom:12px">아직 이 카드를 푼 친구가 없어요.' + (PHASE === 'write' ? ' 친구가 풀기 전까지는 고쳐 쓸 수 있어요.' : '') + '</div>';
   modal(h + placard(c, { full: true, title: true }) + '<div class="center" style="margin-top:12px">' +
     (canEdit ? '<button class="ghost" onclick="closeModal();startWrite(\'' + c.id + '\')">✏️ 고쳐 쓰기</button> ' : '') + '<button onclick="closeModal()">닫기</button></div>');
@@ -706,7 +706,9 @@ function startWrite(editId) {
     F.used = (m.cards || []).filter(function (x) { return x.id !== editId; }).map(function (x) { return +x.work; });
     [1, 2, 3, 4].forEach(function (n) { mo[n] = ((c.more || {})[n] || []).slice(0, MORE_MAX).map(String); });
     F = { id: c.id, used: F.used, work: +c.work, subject: c.subject, material: String(c.material).split(/과 |와 /), method: c.method, element: c.element, principle: c.principle, feeling: c.feeling, theme: c.theme, reason: c.reason, chWhat: c.chWhat || '', chTo: c.chTo || '', chFeel: c.chFeel || '', more: mo };
-    renderWorks(); toast('예전에 쓴 카드를 불러왔어요.');
+    renderWorks();
+    if (c.count) { F.lockWork = true; goForm(); toast('친구가 이미 푼 카드라 작품은 그대로 두고 문장만 고쳐요.', 3500); }
+    else toast('예전에 쓴 카드를 불러왔어요.');
   });
   renderWorks();
 }
@@ -724,7 +726,8 @@ function pickWork(n) {
   $('wBig').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 function goForm() { $('wPick').classList.add('hidden'); $('wForm').classList.remove('hidden'); renderSteps(); window.scrollTo(0, 0); }
-function backToPick() { $('wForm').classList.add('hidden'); $('wPick').classList.remove('hidden'); }
+function backToPick() {
+  if (F.lockWork) { toast('친구가 이미 푼 카드라 작품은 바꿀 수 없어요.'); return; } $('wForm').classList.add('hidden'); $('wPick').classList.remove('hidden'); }
 function showWork() { modal('<img class="big" style="max-height:80vh" src="' + pic(F.work) + '"><div class="center" style="margin-top:10px"><button onclick="closeModal()">닫기</button></div>'); }
 
 function chips(list, cur, fn, multi) {
