@@ -43,7 +43,7 @@
     #quiz .qgrid,#live .qgrid{display:grid;grid-template-columns:1fr 430px;gap:16px;align-items:start}
     #quiz .qgrid .works,#live .qgrid .works{grid-template-columns:repeat(3,1fr)} #quiz .qgrid .work img,#live .qgrid .work img{height:58px}
   }
-  #live .work:disabled{opacity:.5} #live .work.sel:disabled{opacity:1}
+  #live .work:disabled{opacity:.5} #live .work.sel:disabled,#live .work.right:disabled{opacity:1} #live .work.out:disabled{opacity:.2}
   .work.sel{border-color:var(--gold);background:#fff6dd;box-shadow:0 0 0 3px var(--gold2)}
   .work .no{font-family:'Black Han Sans';font-size:22px;color:var(--navy)}
   .work.out{opacity:.25;pointer-events:none;position:relative}
@@ -388,8 +388,9 @@ var Mock = {
     if (o.a === 'liveAns') {
       var L = d.live; if (!L || L.status !== 'q' || L.qid !== o.qid || L.stage !== o.stage) return { error: 'late' };
       d.liveAns = d.liveAns || {}; var m = d.liveAns[o.qid] = d.liveAns[o.qid] || {};
-      if (m[skey(o.me)]) return { ok: true, dup: true };
-      m[skey(o.me)] = { me: o.me, w: o.w, stage: o.stage, t: Date.now() }; this.save(d); return { ok: true };
+      var ak = skey(o.me) + '__s' + o.stage;   // 힌트 단계마다 한 번씩 낼 수 있어요
+      if (m[ak]) return { ok: true, dup: true };
+      m[ak] = { me: o.me, w: o.w, stage: o.stage, t: Date.now() }; this.save(d); return { ok: true };
     }
     if (o.pin !== '1234') return { error: '비밀번호가 달라요' };
     if (o.a === 'live') { d.live = o.live || null; if (o.clear || !o.live) d.liveAns = {}; this.save(d); return { ok: true }; }
@@ -507,8 +508,8 @@ var FB = {
           .then(function () { return { ok: true }; }, function () { return { ok: true, dup: true }; });
       }
       if (o.a === 'liveAns') {
-        // 보안 규칙: 지금 문제(qid)·지금 힌트 단계일 때 한 번만 낼 수 있어요
-        return self.ref('liveAns/' + o.qid + '/' + skey(o.me)).set({ me: o.me, w: o.w, stage: o.stage, t: Date.now() })
+        // 보안 규칙: 지금 문제(qid)·지금 힌트 단계일 때, 칸마다 한 번만. 칸 이름에 힌트 단계를 넣어 단계마다 다시 낼 수 있어요
+        return self.ref('liveAns/' + o.qid + '/' + skey(o.me) + '__s' + o.stage).set({ me: o.me, w: o.w, stage: o.stage, t: Date.now() })
           .then(function () { return { ok: true }; }, function () { return { error: 'late' }; });
       }
       if (o.a === 'live') return self.ref().update(o.clear || !o.live ? { live: o.live || null, liveAns: null } : { live: o.live }).then(function () { return { ok: true }; });
@@ -892,7 +893,20 @@ function onLive(L) {
   if (L && L.on) { if (!on) { closeModal(); show('live'); } renderLive(); }
   else if (on) { var p = LIVE_PREV; LIVE_PREV = null; if (p && p !== 'shome') show(p); else home(); }
 }
-function liveMine(qid) { try { return JSON.parse(ls('live_' + ME.key + '_' + qid)); } catch (e) { return null; } }
+// 학생 태블릿이 바로 맞았는지 알 수 있게, 정답 번호 대신 짧은 확인값(L.h)만 보내요
+function lh(qid, w) { var s = qid + ':' + w, h = 7; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 1000003; return h.toString(36); }
+function liveMine(qid) {
+  try { var m = JSON.parse(ls('live_' + ME.key + '_' + qid)) || { tries: [] }; if (!m.tries) m = { tries: m.w ? [{ w: m.w, stage: m.stage }] : [] }; return m; } catch (e) { return { tries: [] }; }
+}
+// 선생님: 학생별로 낸 답 모으기 (ok = 처음 맞힌 힌트 단계, 못 맞혔으면 -1)
+function liveAgg(ans, work) {
+  var by = {}, list = [];
+  ans.slice().sort(function (a, b) { return a.stage - b.stage || a.t - b.t; }).forEach(function (a) {
+    var s = by[a.me]; if (!s) { s = by[a.me] = { me: a.me, tries: [], ok: -1, t: a.t }; list.push(s); }
+    s.tries.push(a); if (+a.w === +work && s.ok < 0) { s.ok = a.stage; s.t = a.t; }
+  });
+  return list;
+}
 function liveRank(L) {
   var s = L.scores || {};
   var rk = Object.keys(s).map(function (k) { return s[k]; }).sort(function (a, b) { return b.pts - a.pts; });
@@ -911,30 +925,38 @@ function renderLive() {
       '<div style="font-size:21px;margin-top:8px">📺 선생님 화면에서 순위를 함께 봐요!</div></div>';
   } else if (L.status === 'show') {
     var c = JSON.parse(JSON.stringify(L.card)); c.work = L.ans;
+    var okS = my.tries.filter(function (t) { return +t.w === +L.ans; })[0];
     var res = L.writer === ME.key ? '<div class="result ok pop">😎 내 카드였어요! 친구 ' + (L.right || 0) + '명이 맞혔어요</div>'
-      : !my ? '<div class="result no">⏰ 이번 문제는 답을 안 냈어요 · 정답은 ' + L.ans + '번</div>'
-      : my.w === L.ans ? '<div class="result ok pop">🎉 정답! +' + STAGE_PTS[my.stage] + '점</div>' : '<div class="result no pop">😅 아쉬워요! 정답은 ' + L.ans + '번이에요</div>';
+      : okS ? '<div class="result ok pop">🎉 정답! 힌트 ' + (okS.stage + 1) + '에서 맞혔어요 +' + STAGE_PTS[okS.stage] + '점</div>'
+      : my.tries.length ? '<div class="result no pop">😅 아쉬워요! 정답은 ' + L.ans + '번이에요</div>' : '<div class="result no">⏰ 이번 문제는 답을 안 냈어요 · 정답은 ' + L.ans + '번</div>';
     h += res + '<div class="row" style="align-items:flex-start;gap:16px"><img src="' + pic(L.ans) + '" style="width:220px;border-radius:10px"><div style="flex:1;min-width:300px">' +
       placard(c, { full: true, title: true, sign: L.wname || '' }) + '</div></div><div class="center" style="margin-top:14px;color:#7a6a45">선생님이 다음 문제를 열 때까지 기다려요</div>';
   } else if (L.writer === ME.key) {
     h += '<div class="result ok">😎 내 카드 문제예요! 이번 문제는 쉬면서 친구들이 맞히는 걸 지켜봐요</div>' + placard(L.card, { stage: L.stage });
   } else {
-    var pick = my ? my.w : LIVE_PICK;
-    h += '<div class="qgrid"><div>' + placard(L.card, { stage: L.stage }) +
-      (my ? '<div class="result ok" style="font-size:21px">✅ ' + my.w + '번으로 냈어요! 정답 공개를 기다려요</div>'
-        : '<div class="center" style="margin:14px 0 8px;font-size:21px">작품을 고르고 [제출]을 눌러요. 지금 내면 <b style="color:var(--gold)">' + STAGE_PTS[L.stage] + '점</b></div>' +
-          '<div class="center"><button class="green" style="font-size:22px;padding:12px 34px"' + (pick ? '' : ' disabled') + ' onclick="liveSubmit()">' + (pick ? pick + '번으로 제출' : '작품을 골라요') + '</button></div>') +
-      '</div><div class="works">' + WORKS.map(function (w) {
-        return '<button class="work' + (pick === w.no ? ' sel' : '') + '"' + (my ? ' disabled' : '') + ' onclick="LIVE_PICK=' + w.no + ';renderLive()"><img src="' + pic(w.no) + '"><span class="no">' + w.no + '번</span></button>';
-      }).join('') + '</div></div>';
+    var okT = my.tries.filter(function (t) { return lh(L.qid, t.w) === L.h; })[0], outs = my.tries.map(function (t) { return +t.w; });
+    var triedNow = my.tries.some(function (t) { return t.stage === L.stage; }), lock = !!okT || triedNow;
+    var pick = okT ? okT.w : LIVE_PICK, msg;
+    if (okT) msg = '<div class="result ok pop" style="font-size:21px">🎉 정답! 힌트 ' + (okT.stage + 1) + '에서 맞혔어요 <b>+' + STAGE_PTS[okT.stage] + '점</b><br><span style="font-size:17px">정답 공개를 기다려요</span></div>';
+    else if (triedNow) msg = '<div class="result no pop" style="font-size:21px">😅 땡! ' + (L.stage < 3 ? '선생님이 다음 힌트를 열면 다시 골라요<br><span style="font-size:17px">다음엔 ' + STAGE_PTS[L.stage + 1] + '점</span>' : '마지막 힌트까지 틀렸어요. 정답 공개를 기다려요') + '</div>';
+    else msg = '<div class="center" style="margin:14px 0 8px;font-size:21px">' + (my.tries.length ? '다시 도전! ' : '') + '작품을 고르고 [제출]을 눌러요. 지금 내면 <b style="color:var(--gold)">' + STAGE_PTS[L.stage] + '점</b></div>' +
+      '<div class="center"><button class="green" style="font-size:22px;padding:12px 34px"' + (pick ? '' : ' disabled') + ' onclick="liveSubmit()">' + (pick ? pick + '번으로 제출' : '작품을 골라요') + '</button></div>';
+    h += '<div class="qgrid"><div>' + placard(L.card, { stage: L.stage }) + msg + '</div><div class="works">' + WORKS.map(function (w) {
+      var out = outs.indexOf(w.no) >= 0 && !(okT && +okT.w === w.no);
+      return '<button class="work' + (okT && +okT.w === w.no ? ' right' : pick === w.no ? ' sel' : '') + (out ? ' out' : '') + '"' + (lock ? ' disabled' : '') + ' onclick="LIVE_PICK=' + w.no + ';renderLive()"><img src="' + pic(w.no) + '"><span class="no">' + w.no + '번</span></button>';
+    }).join('') + '</div></div>';
   }
   $('live').innerHTML = h;
+}
+function liveSubmit() {  $('live').innerHTML = h;
 }
 function liveSubmit() {
   var L = LIVE, w = LIVE_PICK; if (!L || !w) return;
   apiPost({ a: 'liveAns', me: ME.key, qid: L.qid, w: w, stage: L.stage }).then(function (r) {
     if (r && r.error) { toast(r.error === 'late' ? '앗, 그사이 힌트가 열렸거나 마감됐어요. 다시 골라 주세요' : r.error, 3500); return; }
-    ls('live_' + ME.key + '_' + L.qid, JSON.stringify({ w: w, stage: L.stage })); LIVE_PICK = null; renderLive();
+    var my = liveMine(L.qid); my.tries.push({ w: w, stage: L.stage }); ls('live_' + ME.key + '_' + L.qid, JSON.stringify(my));
+    LIVE_PICK = null; renderLive();
+    if (lh(L.qid, w) !== L.h) toast(L.stage < 3 ? '땡! 다음 힌트에서 다시 도전해요' : '땡!');
   }).catch(function () { toast('제출이 안 됐어요. 다시 눌러 주세요.'); });
 }
 
@@ -1184,7 +1206,7 @@ function liveCard(c) {   // 학생에게 보내는 카드: 정답(작품 번호)
 function liveQ(L, i) {
   var c = T.data.cards.filter(function (x) { return x.id === L.order[i]; })[0];
   L.i = i; L.qid = 'q' + (i + 1) + '_' + Date.now().toString(36); L.stage = 0; L.status = 'q';
-  L.card = liveCard(c); L.writer = c.no + ' ' + c.name; delete L.ans; delete L.wname; delete L.dist; delete L.right;
+  L.card = liveCard(c); L.writer = c.no + ' ' + c.name; L.h = lh(L.qid, c.work); delete L.ans; delete L.wname; delete L.dist; delete L.right;
   return L;
 }
 function liveStart(n) {
@@ -1208,9 +1230,10 @@ function liveHint() { if (T.L.stage < 3) { T.L.stage++; liveSet(T.L); } }
 function liveReveal() {
   var L = T.L, c = T.data.cards.filter(function (x) { return x.id === L.order[L.i]; })[0], w = +c.work, dist = {}, right = 0;
   L.scores = L.scores || {};
-  T.ans.forEach(function (a) {
-    var k = skey(a.me), ok = +a.w === w, s = L.scores[k] || { me: a.me, pts: 0 };
-    dist[a.w] = (dist[a.w] || 0) + 1; if (ok) { right++; s.pts += STAGE_PTS[a.stage] || 0; } L.scores[k] = s;
+  liveAgg(T.ans, w).forEach(function (st) {
+    var k = skey(st.me), s = L.scores[k] || { me: st.me, pts: 0 };
+    st.tries.forEach(function (a) { dist[a.w] = (dist[a.w] || 0) + 1; });
+    if (st.ok >= 0) { right++; s.pts += STAGE_PTS[st.ok] || 0; } L.scores[k] = s;
   });
   L.status = 'show'; L.ans = w; L.wname = c.name; L.dist = dist; L.right = right; liveSet(L);
 }
@@ -1223,9 +1246,11 @@ function liveStop() {
 function renderLiveT() {
   if (T.mode !== 'live' || !T.L) return;
   var L = T.L, ans = T.ans || [], roster = T.data.cards.map(function (c) { return c.no + ' ' + c.name; }).filter(function (k, i, a) { return k !== L.writer && a.indexOf(k) === i; });
-  var answered = {}; ans.forEach(function (a) { answered[a.me] = a; });
+  var cur = T.data.cards.filter(function (x) { return x.id === L.order[L.i]; })[0], agg = liveAgg(ans, cur ? cur.work : 0);
+  var gotIt = agg.filter(function (s) { return s.ok >= 0; }), triedNow = agg.filter(function (s) { return s.ok < 0 && s.tries.some(function (t) { return t.stage === L.stage; }); });
+  var answered = {}; gotIt.concat(triedNow).forEach(function (s) { answered[s.me] = 1; });
   var h = '<div class="tvbar"><h2>🎮 전체 퀴즈</h2>' + (L.status !== 'end' ? '<div>' + (L.i + 1) + ' / ' + L.n + '번 문제</div>' : '<div>최종 순위</div>') + '<div style="flex:1"></div>' +
-    (L.status === 'q' ? '<div>✋ <b style="color:var(--gold2);font-size:30px">' + ans.length + '</b> / ' + roster.length + '명 냈어요</div>' : '') +
+    (L.status === 'q' ? '<div>✅ 맞힘 <b style="color:#8fd3a6;font-size:30px">' + gotIt.length + '</b> · 😅 이번 힌트에 틀림 <b style="color:var(--gold2);font-size:30px">' + triedNow.length + '</b> / ' + roster.length + '명</div>' : '') +
     '<button class="ghost" style="color:#fff;border-color:#fff;font-size:18px" onclick="liveStop()">' + (L.status === 'end' ? '전체 퀴즈 닫기' : '그만하기') + '</button></div>';
   if (L.status === 'end') {
     var rk = liveRank(L), md = ['🥇', '🥈', '🥉'];
@@ -1237,7 +1262,7 @@ function renderLiveT() {
       '<div class="center tvbtn" style="margin-top:20px"><button class="gold" onclick="liveStop()">전체 퀴즈 닫기</button></div>';
   } else if (L.status === 'show') {
     var c = T.data.cards.filter(function (x) { return x.id === L.order[L.i]; })[0], dist = L.dist || {};
-    var who = ans.filter(function (a) { return +a.w === L.ans; }).sort(function (a, b) { return a.stage - b.stage || a.t - b.t; });
+    var who = liveAgg(ans, L.ans).filter(function (s) { return s.ok >= 0; }).map(function (s) { return { me: s.me, stage: s.ok, t: s.t }; }).sort(function (a, b) { return a.stage - b.stage || a.t - b.t; });
     h += '<div class="tvq"><div><div class="result ok pop" style="font-size:32px;margin-top:0">정답은 ' + L.ans + '번! ' + esc(workName(L.ans)) + '<br><span style="font-size:24px">' + who.length + '명이 맞혔어요</span></div>' +
       placard(c, { full: true, title: true, sign: c.name }) +
       '<div class="center tvbtn" style="margin-top:16px"><button class="gold" onclick="liveNext()">' + (L.i + 1 < L.n ? '다음 문제 →' : '🏁 최종 순위 보기') + '</button></div></div>' +
@@ -1252,7 +1277,8 @@ function renderLiveT() {
       '<div class="row tvbtn" style="justify-content:center">' + (L.stage < 3 ? '<button onclick="liveHint()">🔓 힌트 더 열기 (→ ' + STAGE_PTS[L.stage + 1] + '점)</button>' : '') +
       '<button class="gold" onclick="liveReveal()">🎉 정답 공개</button></div></div>' +
       '<div><div class="works">' + WORKS.map(function (w) { return '<div class="work"><img src="' + pic(w.no) + '"><span class="no">' + w.no + '번</span></div>'; }).join('') + '</div>' +
-      '<div class="box" style="margin-top:12px;font-size:19px">' + (left.length ? '⏳ 아직: ' + left.map(function (k) { return esc(meLabel(k)); }).join(', ') : '✅ 모두 냈어요!') +
+      '<div class="box" style="margin-top:12px;font-size:19px">' + (left.length ? '⏳ 이번 힌트에 아직 안 낸 친구: ' + left.map(function (k) { return esc(meLabel(k)); }).join(', ') : '✅ 모두 냈어요!') +
+      (gotIt.length < roster.length && L.stage < 3 ? '<div style="font-size:16px;color:#8a7a55;margin-top:4px">틀린 친구는 다음 힌트를 열면 다시 고를 수 있어요</div>' : '') +
       '<div style="font-size:16px;color:#8a7a55;margin-top:4px">카드 주인 ' + esc(meLabel(L.writer)) + '은(는) 이번 문제를 쉬어요</div></div></div></div>';
   }
   $('teacher').innerHTML = h;
