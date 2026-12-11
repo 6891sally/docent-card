@@ -122,6 +122,7 @@
   .ctile img{flex:none;width:54px;height:54px;object-fit:cover;border-radius:10px}
   .ctile .cn{font-size:21px;color:var(--navy)} .ctile .cs{font-size:15px;color:#8a7a55}
   .ctile.done{border-color:#cfe6d6;background:#f3faf5;box-shadow:none}
+  .mycards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin-top:8px}
   .mybox{gap:10px;padding:10px 14px} .mybox .stat{min-width:0;padding:4px 14px;margin:0;font-size:15px} .mybox .stat b{font-size:24px;display:inline;margin-left:6px}
   /* 전체 퀴즈 (선생님 TV) */
   .tvq{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;align-items:start}
@@ -158,6 +159,7 @@ var FIREBASE_ROOT = 'docent';   // (Firebase) 다른 앱과 같은 데이터베�
 var API_URL = 'https://script.google.com/macros/s/AKfycbx-s1WBXmh10Ost6MO_kF0kuTW1JzbWDbMm3eHpjvywTEv8owkCt81S-X3eFvr4_hM6/exec';   // 앱스크립트 웹 앱 주소
 var SHOW_WRITER = true;   // (Firebase) 퀴즈 정답 공개 때 쓴 친구 이름 보여 주기 (false = 익명)
 var QUIZ_SIZE = 5;        // (Firebase) 한 번에 받는 퀴즈 카드 수
+var MAX_CARDS = 3;        // 학생 한 명이 낼 수 있는 카드 수 (작품은 카드마다 달라야 해요). Code.gs 의 MAX_CARDS 와 같게
 var WORKS = [
   { no: 1, title: '산', artist: '박노수', info: '한지에 수묵 담채, 1980년대 중반' },
   { no: 2, title: '크리스털 그릇이 있는 정물', artist: '리히텐슈타인', info: '캔버스에 유채, 아크릴 물감, 1972' },
@@ -269,6 +271,19 @@ var MORE_MAX = 2;   // 칸마다 더 쓸 수 있는 문장 수
 var MORE_PH = { 1: '예) 산 아래에는 작은 집도 보여요.', 2: '예) 물을 많이 섞어서 연하게 칠했어요.', 3: '예) 위쪽은 밝고 아래쪽은 어두워서 깊어 보여요.', 4: '예) 사람이 아주 작게 그려져 있어서 자연이 더 커 보여요.' };
 
 // ===================== 공통 =====================
+// 카드 한 장의 결과: 푼 친구 수·평균·몇 번째 힌트에서 맞혔는지
+function cardStats(c, answers) {
+  var m = answers.filter(function (a) { return a.cardId === c.id; }), st = [0, 0, 0, 0, 0];
+  m.forEach(function (a) { st[a.stage]++; });
+  return { count: m.length, avg: m.length ? Math.round(m.reduce(function (s, a) { return s + a.pts; }, 0) / m.length) : 0, stages: st };
+}
+// 내 카드들(+결과)을 mine 응답 모양으로. card·count·avg·stages 는 첫 카드 기준(예전 모양과 맞추려고 남겨 둠)
+function mineRes(my, answers, me) {
+  var res = { cards: my.map(function (c) { var o = JSON.parse(JSON.stringify(c)), st = cardStats(c, answers); o.count = st.count; o.avg = st.avg; o.stages = st.stages; return o; }), solved: [], detective: 0 };
+  answers.forEach(function (a) { if (a.me === me) { res.solved.push(a.cardId); res.detective += a.pts; } });
+  res.card = res.cards[0] || null; if (res.card) { res.count = res.card.count; res.avg = res.card.avg; res.stages = res.card.stages; }
+  return res;
+}
 function skey(me) { return encodeURIComponent(String(me)).replace(/\./g, '%2E'); }   // 학생 키("번호 이름")를 저장소 칸 이름으로
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -331,10 +346,7 @@ var Mock = {
     if (p.a === 'boot') return { phase: d.phase, showWriter: true };
     if (p.a === 'images') { var r = {}; WORKS.forEach(function (w) { r[w.no] = 'img/' + w.no + '.' + (w.ext || 'jpg'); }); return r; }
     if (p.a === 'mine') {
-      var c = d.cards.filter(function (x) { return self.key(x) === p.me; })[0], res = { card: c || null, solved: [], detective: 0 };
-      d.answers.forEach(function (a) { if (a.me === p.me) { res.solved.push(a.cardId); res.detective += a.pts; } });
-      if (c) { var m = d.answers.filter(function (a) { return a.cardId === c.id; }); res.count = m.length; res.avg = m.length ? Math.round(m.reduce(function (s, a) { return s + a.pts; }, 0) / m.length) : 0; res.stages = [0, 0, 0, 0, 0]; m.forEach(function (a) { res.stages[a.stage]++; }); }
-      return res;
+      return mineRes(d.cards.filter(function (x) { return self.key(x) === p.me; }), d.answers, p.me);
     }
     if (p.a === 'quiz') {
       if (d.phase === 'write') return { error: '아직 퀴즈 시간이 아니에요' };
@@ -346,8 +358,8 @@ var Mock = {
     }
     if (p.a === 'gallery') {
       if (d.phase !== 'done') return { error: '선생님이 결과를 열면 볼 수 있어요' };
-      var my = d.cards.filter(function (x) { return self.key(x) === p.me; })[0], w = my ? my.work : 0;
-      return { work: w, cards: d.cards.filter(function (c) { return c.work === w && self.key(c) !== p.me; }) };
+      var ws = d.cards.filter(function (x) { return self.key(x) === p.me; }).map(function (x) { return +x.work; });
+      return { work: ws[0] || 0, works: ws, cards: d.cards.filter(function (c) { return ws.indexOf(+c.work) >= 0 && self.key(c) !== p.me; }) };
     }
     if (p.a === 'board') {
       var bc = {}, bd = {};
@@ -364,8 +376,12 @@ var Mock = {
     if (o.a === 'card') {
       if (d.phase !== 'write') return { error: '지금은 카드를 쓸 수 없어요' };
       var k = o.no + ' ' + o.name, c = JSON.parse(JSON.stringify(o.card)); c.no = o.no; c.name = o.name; c.suggest = o.suggest;
-      var i = d.cards.findIndex(function (x) { return self.key(x) === k; });
-      if (i >= 0) { c.id = d.cards[i].id; c.grade = d.cards[i].grade; c.memo = d.cards[i].memo; d.cards[i] = c; } else { c.id = 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1000); d.cards.push(c); }
+      var i = o.id ? d.cards.findIndex(function (x) { return x.id === o.id && self.key(x) === k; }) : -1;
+      if (i >= 0) { c.id = d.cards[i].id; c.grade = d.cards[i].grade; c.memo = d.cards[i].memo; d.cards[i] = c; }
+      else {
+        if (d.cards.filter(function (x) { return self.key(x) === k; }).length >= MAX_CARDS) return { error: '카드는 ' + MAX_CARDS + '장까지 낼 수 있어요' };
+        c.id = 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1000); d.cards.push(c);
+      }
       this.save(d); return { ok: true, id: c.id };
     }
     if (o.a === 'answer') { if (!d.answers.some(function (a) { return a.me === o.me && a.cardId === o.cardId; })) d.answers.push({ me: o.me, cardId: o.cardId, stage: o.stage, pts: o.pts }); this.save(d); return { ok: true }; }
@@ -444,10 +460,7 @@ var FB = {
         return { cards: cards.filter(function (c) { return !mine(c); }).map(function (c) { var o = self.pub(c); o.n = bc[c.id] || 0; return o; }), done: bd };
       }
       if (p.a === 'mine') {
-        var c = cards.filter(mine)[0], res = { card: c ? self.pub(c) : null, solved: [], detective: 0 };
-        answers.forEach(function (a) { if (a.me === p.me) { res.solved.push(a.cardId); res.detective += a.pts; } });
-        if (c) { var m = answers.filter(function (a) { return a.cardId === c.id; }); res.count = m.length; res.avg = m.length ? Math.round(m.reduce(function (s, a) { return s + a.pts; }, 0) / m.length) : 0; res.stages = [0, 0, 0, 0, 0]; m.forEach(function (a) { res.stages[a.stage]++; }); }
-        return res;
+        return mineRes(cards.filter(mine).sort(function (a, b) { return (a.t || 0) - (b.t || 0); }).map(function (c) { return self.pub(c); }), answers, p.me);
       }
       if (p.a === 'quiz') {
         if (phase === 'write') return { error: '아직 퀴즈 시간이 아니에요' };
@@ -459,8 +472,8 @@ var FB = {
       }
       if (p.a === 'gallery') {
         if (phase !== 'done') return { error: '선생님이 결과를 열면 볼 수 있어요' };
-        var my = cards.filter(mine)[0], w = my ? +my.work : 0;
-        return { work: w, cards: cards.filter(function (c) { return +c.work === w && !mine(c); }).map(function (c) { var o = self.pub(c); o.name = c.name; return o; }) };
+        var ws = cards.filter(mine).map(function (c) { return +c.work; });
+        return { work: ws[0] || 0, works: ws, cards: cards.filter(function (c) { return ws.indexOf(+c.work) >= 0 && !mine(c); }).map(function (c) { var o = self.pub(c); o.name = c.name; return o; }) };
       }
       return {};
     }).catch(function (e) { return self.err(e); });
@@ -471,12 +484,20 @@ var FB = {
       if (o.a === 'card') {
         return self.val('phase').then(function (ph) {
           if ((ph || 'write') !== 'write') return { error: '지금은 카드를 쓸 수 없어요 (선생님이 카드 쓰기를 마감했어요)' };
-          var ref = self.ref('cards/' + self.key(o.no + ' ' + o.name));
-          return ref.get().then(function (s) {
-            var old = s.val(), c = JSON.parse(JSON.stringify(o.card));
-            c.no = o.no; c.name = o.name; c.suggest = o.suggest || ''; c.t = Date.now();
-            c.id = old && old.id ? old.id : 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1000);
-            return ref.set(c).then(function () { return { ok: true, id: c.id }; });
+          // 카드 칸 이름: 첫 카드는 예전처럼 "학생키", 새로 더 쓰는 카드는 "학생키__카드id"
+          var me = o.no + ' ' + o.name, base = self.key(me);
+          return self.val('cards').then(function (all) {
+            all = all || {};
+            var mineK = Object.keys(all).filter(function (k) { return all[k] && all[k].no + ' ' + all[k].name === me; });
+            var k = o.id ? mineK.filter(function (x) { return all[x].id === o.id; })[0] : null, old = k ? all[k] : null;
+            if (!k) {
+              if (mineK.length >= MAX_CARDS) return { error: '카드는 ' + MAX_CARDS + '장까지 낼 수 있어요' };
+              var id = 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1000);
+              k = all[base] ? base + '__' + id : base; old = { id: id };
+            }
+            var c = JSON.parse(JSON.stringify(o.card));
+            c.no = o.no; c.name = o.name; c.suggest = o.suggest || ''; c.t = old.t || Date.now(); c.id = old.id;
+            return self.ref('cards/' + k).set(c).then(function () { return { ok: true, id: c.id }; });
           });
         });
       }
@@ -564,34 +585,40 @@ function homeData() {
   });
 }
 function renderHome() {
-  var mine = HOME.mine, h = '';
-  if (!mine.card) {
+  var mine = HOME.mine, h = '', has = (mine.cards || []).length > 0;
+  if (!has) {
     if (PHASE === 'write') {
       h += '<div class="box center" style="margin-top:30px"><h2 style="font-size:34px;color:var(--navy)">🎨 오늘의 미션</h2>' +
         '<p style="font-size:22px">작품 하나를 골라 <b>도슨트 카드</b>를 써요.<br>카드를 내면 <b>친구들 카드를 골라 맞힐 수</b> 있어요.<br>친구가 <b>빨리, 많이 맞힐수록</b> 설명을 잘 쓴 거예요!</p>' +
         '<button class="gold" style="font-size:24px;padding:16px 34px" onclick="startWrite(false)">카드 쓰러 가기 →</button></div>';
     } else h += '<div class="box center" style="margin-top:20px">카드 쓰기 시간이 끝났어요. 친구 카드를 골라 맞혀 봐요!</div>';
   } else h += myBox(mine);
-  if (mine.card || PHASE !== 'write') h += boardHtml(HOME.board);
-  if (PHASE === 'done' && mine.card) { h += '<div id="gal"></div>'; setTimeout(loadGallery, 50); }
+  if (has || PHASE !== 'write') h += boardHtml(HOME.board);
+  if (PHASE === 'done' && has) { h += '<div id="gal"></div>'; setTimeout(loadGallery, 50); }
   $('shome').innerHTML = h;
 }
 function myBox(mine) {
-  var canEdit = PHASE === 'write' && !mine.count;
-  return '<div class="box mybox row"><h2 style="font-size:24px;color:var(--navy)">✅ 내 카드</h2>' +
-    '<div class="stat">푼 친구<b>' + (mine.count || 0) + '명</b></div><div class="stat">평균 점수<b>' + (mine.avg || 0) + '점</b></div>' +
+  var cs = mine.cards || [], more = PHASE === 'write' && cs.length < MAX_CARDS;
+  return '<div class="box mybox"><div class="row"><h2 style="font-size:24px;color:var(--navy)">✅ 내 카드 ' + cs.length + '장</h2>' +
     '<div class="stat">내 탐정 점수<b>' + mine.detective + '점</b></div><div style="flex:1"></div>' +
-    '<button class="ghost" onclick="showMine()">📄 내 카드 보기</button>' + (canEdit ? '<button class="ghost" onclick="startWrite(true)">✏️ 고쳐 쓰기</button>' : '') + '</div>';
+    (more ? '<button class="gold" onclick="startWrite()">➕ 카드 하나 더 쓰기 (' + cs.length + '/' + MAX_CARDS + ')</button>' : '') + '</div>' +
+    '<div class="mycards">' + cs.map(function (c) {
+      return '<button class="ctile done" onclick="showMine(\'' + c.id + '\')"><img src="' + pic(c.work) + '"><div><div class="cn">' + c.work + '번 작품</div>' +
+        '<div class="cs">' + (c.count ? '🕵️ ' + c.count + '명 풀었어요 · 평균 ' + c.avg + '점' : '아직 아무도 안 풀었어요') + '</div></div></button>';
+    }).join('') + '</div></div>';
 }
-function showMine() {
-  var mine = HOME.mine, h = '';
-  if (mine.count) {
-    var st = mine.stages || [0, 0, 0, 0, 0], mx = Math.max.apply(null, st.concat([1]));
-    h += '<div class="box" style="margin-bottom:14px"><div>친구들이 몇 번째 힌트에서 맞혔을까?</div><div class="bars" style="height:90px">' +
+function showMine(id) {
+  var mine = HOME.mine, c = (mine.cards || []).filter(function (x) { return x.id === id; })[0], h = '';
+  if (!c) return;
+  var canEdit = PHASE === 'write' && !c.count;
+  if (c.count) {
+    var st = c.stages || [0, 0, 0, 0, 0], mx = Math.max.apply(null, st.concat([1]));
+    h += '<div class="box" style="margin-bottom:14px"><div>친구 ' + c.count + '명이 풀었어요 (평균 ' + c.avg + '점). 몇 번째 힌트에서 맞혔을까?</div><div class="bars" style="height:90px">' +
       st.map(function (n, i) { return '<div style="height:' + (n / mx * 100) + '%"><span>' + ['힌트1', '힌트2', '힌트3', '힌트4', '못 맞힘'][i] + ' ' + n + '명</span></div>'; }).join('') + '</div><div style="height:26px"></div>' +
-      (PHASE === 'write' ? '<div style="font-size:15px;color:#8a7a55">친구가 이미 내 카드를 풀어서 이제 고칠 수 없어요.</div>' : '') + '</div>';
-  } else h += '<div class="tip" style="margin-bottom:12px">아직 내 카드를 푼 친구가 없어요.' + (PHASE === 'write' ? ' 친구가 풀기 전까지는 고쳐 쓸 수 있어요.' : '') + '</div>';
-  modal(h + placard(mine.card, { full: true, title: true }) + '<div class="center" style="margin-top:12px"><button onclick="closeModal()">닫기</button></div>');
+      (PHASE === 'write' ? '<div style="font-size:15px;color:#8a7a55">친구가 이미 이 카드를 풀어서 이제 고칠 수 없어요.</div>' : '') + '</div>';
+  } else h += '<div class="tip" style="margin-bottom:12px">아직 이 카드를 푼 친구가 없어요.' + (PHASE === 'write' ? ' 친구가 풀기 전까지는 고쳐 쓸 수 있어요.' : '') + '</div>';
+  modal(h + placard(c, { full: true, title: true }) + '<div class="center" style="margin-top:12px">' +
+    (canEdit ? '<button class="ghost" onclick="closeModal();startWrite(\'' + c.id + '\')">✏️ 고쳐 쓰기</button> ' : '') + '<button onclick="closeModal()">닫기</button></div>');
 }
 function boardHtml(b) {
   var cards = (b && b.cards) || [], done = (b && b.done) || {};
@@ -627,7 +654,12 @@ function loadGallery() {
     var h = '<h2 style="font-size:28px;color:var(--navy);margin:30px 0 6px">👀 같은 작품, 다른 생각</h2>' +
       '<div class="tip" style="font-size:19px">나와 같은 작품을 고른 친구들의 카드예요. 나와 <b>다르게 느낀</b> 친구를 찾아 말해 보세요.<br>"나는 ( )라고 느꼈는데, ( )는 ( )라고 느꼈어요. 왜냐하면 ( )."</div>';
     if (!g.cards.length) h += '<div class="box center" style="margin-top:10px">같은 작품을 고른 친구가 없어요. 선생님 화면에서 다른 작품 카드를 함께 봐요!</div>';
-    h += '<div class="fame" style="margin-top:12px">' + g.cards.map(function (c) { return placard(c, { full: true, sign: c.name }); }).join('') + '</div>';
+    (g.works || [g.work]).filter(function (w, i, a) { return w && a.indexOf(w) === i; }).forEach(function (w) {
+      var cs = g.cards.filter(function (c) { return +c.work === +w; });
+      if (!cs.length) return;
+      h += '<h3 style="font-size:22px;color:var(--navy);margin:16px 0 0">' + w + '번 · ' + esc(workName(w)) + '</h3>' +
+        '<div class="fame" style="margin-top:8px">' + cs.map(function (c) { return placard(c, { full: true, sign: c.name }); }).join('') + '</div>';
+    });
     $('gal').innerHTML = h;
   });
 }
@@ -664,23 +696,28 @@ function placard(c, o) {
 
 // ===================== 카드 쓰기 =====================
 var F = {};
-function startWrite(edit) {
+function startWrite(editId) {
   show('write'); $('wPick').classList.remove('hidden'); $('wForm').classList.add('hidden'); $('wPreview').classList.add('hidden'); $('wBig').classList.add('hidden');
   F = { work: 0, subject: '', material: [], method: '', element: '', principle: '', feeling: '', theme: '', reason: '', chWhat: '', chTo: '', chFeel: '', more: emptyMore() };
-  if (edit) apiGet({ a: 'mine', me: ME.key }).then(function (m) {
-    if (!m.card) return; var c = m.card, mo = emptyMore();
+  F.id = ''; F.used = ((HOME.mine && HOME.mine.cards) || []).filter(function (x) { return x.id !== editId; }).map(function (x) { return +x.work; });
+  if (editId) apiGet({ a: 'mine', me: ME.key }).then(function (m) {
+    var c = (m.cards || []).filter(function (x) { return x.id === editId; })[0], mo = emptyMore();
+    if (!c) return;
+    F.used = (m.cards || []).filter(function (x) { return x.id !== editId; }).map(function (x) { return +x.work; });
     [1, 2, 3, 4].forEach(function (n) { mo[n] = ((c.more || {})[n] || []).slice(0, MORE_MAX).map(String); });
-    F = { work: +c.work, subject: c.subject, material: String(c.material).split(/과 |와 /), method: c.method, element: c.element, principle: c.principle, feeling: c.feeling, theme: c.theme, reason: c.reason, chWhat: c.chWhat || '', chTo: c.chTo || '', chFeel: c.chFeel || '', more: mo };
+    F = { id: c.id, used: F.used, work: +c.work, subject: c.subject, material: String(c.material).split(/과 |와 /), method: c.method, element: c.element, principle: c.principle, feeling: c.feeling, theme: c.theme, reason: c.reason, chWhat: c.chWhat || '', chTo: c.chTo || '', chFeel: c.chFeel || '', more: mo };
     renderWorks(); toast('예전에 쓴 카드를 불러왔어요.');
   });
   renderWorks();
 }
 function renderWorks() {
   $('wWorks').innerHTML = WORKS.map(function (w) {
-    return '<button class="work' + (F.work === w.no ? ' sel' : '') + '" onclick="pickWork(' + w.no + ')"><img src="' + pic(w.no) + '" alt=""><span class="no">' + w.no + '번</span></button>';
+    var used = (F.used || []).indexOf(w.no) >= 0;
+    return '<button class="work' + (F.work === w.no ? ' sel' : '') + (used ? ' out' : '') + '" onclick="pickWork(' + w.no + ')"><img src="' + pic(w.no) + '" alt=""><span class="no">' + w.no + '번' + (used ? ' · 이미 씀' : '') + '</span></button>';
   }).join('');
 }
 function pickWork(n) {
+  if ((F.used || []).indexOf(n) >= 0) { toast('이 작품은 이미 카드를 썼어요. 다른 작품을 골라요!'); return; }
   F.work = n; renderWorks();
   $('wBig').classList.remove('hidden');
   $('wBig').innerHTML = '<img class="big" src="' + pic(n) + '"><div class="row" style="justify-content:center;margin-top:10px"><button class="gold" style="font-size:22px;padding:14px 30px" onclick="goForm()">' + n + '번 작품으로 쓸래요 →</button></div>';
@@ -784,7 +821,7 @@ function preview() {
 }
 function submitCard() {
   var c = cardObj();
-  apiPost({ a: 'card', no: ME.no, name: ME.name, card: c, suggest: suggestGrade(c) }).then(function (r) {
+  apiPost({ a: 'card', no: ME.no, name: ME.name, id: F.id || '', card: c, suggest: suggestGrade(c) }).then(function (r) {
     if (r.error) { toast(r.error, 4000); return; }
     toast('제출 완료! 🎉'); home();
   }).catch(function () { toast('제출이 안 됐어요. 다시 눌러 주세요.', 4000); });
@@ -1182,7 +1219,7 @@ function liveStop() {
 }
 function renderLiveT() {
   if (T.mode !== 'live' || !T.L) return;
-  var L = T.L, ans = T.ans || [], roster = T.data.cards.map(function (c) { return c.no + ' ' + c.name; }).filter(function (k) { return k !== L.writer; });
+  var L = T.L, ans = T.ans || [], roster = T.data.cards.map(function (c) { return c.no + ' ' + c.name; }).filter(function (k, i, a) { return k !== L.writer && a.indexOf(k) === i; });
   var answered = {}; ans.forEach(function (a) { answered[a.me] = a; });
   var h = '<div class="tvbar"><h2>🎮 전체 퀴즈</h2>' + (L.status !== 'end' ? '<div>' + (L.i + 1) + ' / ' + L.n + '번 문제</div>' : '<div>최종 순위</div>') + '<div style="flex:1"></div>' +
     (L.status === 'q' ? '<div>✋ <b style="color:var(--gold2);font-size:30px">' + ans.length + '</b> / ' + roster.length + '명 냈어요</div>' : '') +
