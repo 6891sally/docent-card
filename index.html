@@ -37,12 +37,13 @@
   .works{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
   .work{background:#fff;border:3px solid var(--line);border-radius:12px;padding:6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--ink);box-shadow:none}
   .work img{width:100%;height:110px;object-fit:contain;background:#eee;border-radius:6px}
-  #quiz .works{gap:8px} #quiz .work{padding:4px;gap:2px} #quiz .work img{height:72px} #quiz .work .no{font-size:18px}
-  #quiz .placard{padding:14px 22px} #quiz .placard p{margin:6px 0}
+  #quiz .works,#live .works{gap:8px} #quiz .work,#live .work{padding:4px;gap:2px} #quiz .work img,#live .work img{height:72px} #quiz .work .no,#live .work .no{font-size:18px}
+  #quiz .placard,#live .placard{padding:14px 22px} #quiz .placard p,#live .placard p{margin:6px 0}
   @media (min-width:900px){
-    #quiz .qgrid{display:grid;grid-template-columns:1fr 430px;gap:16px;align-items:start}
-    #quiz .qgrid .works{grid-template-columns:repeat(3,1fr)} #quiz .qgrid .work img{height:58px}
+    #quiz .qgrid,#live .qgrid{display:grid;grid-template-columns:1fr 430px;gap:16px;align-items:start}
+    #quiz .qgrid .works,#live .qgrid .works{grid-template-columns:repeat(3,1fr)} #quiz .qgrid .work img,#live .qgrid .work img{height:58px}
   }
+  #live .work:disabled{opacity:.5} #live .work.sel:disabled{opacity:1}
   .work.sel{border-color:var(--gold);background:#fff6dd;box-shadow:0 0 0 3px var(--gold2)}
   .work .no{font-family:'Black Han Sans';font-size:22px;color:var(--navy)}
   .work.out{opacity:.25;pointer-events:none;position:relative}
@@ -113,6 +114,26 @@
   .gr상{background:var(--green)} .gr중{background:var(--gold)} .gr하{background:var(--red)}
   td.sc{font-family:'Black Han Sans';font-size:17px} td.sc0{color:#c9b9a0} td.sc1{color:var(--gold)} td.sc2{color:var(--green)}
   select.gsel{font-family:inherit;font-size:17px;padding:2px 6px;border-radius:8px;border:2px solid #d9c9a6;background:#fff} select.gsel.g상{border-color:var(--green)} select.gsel.g중{border-color:var(--gold)} select.gsel.g하{border-color:var(--red)}
+  #teacher.wrap{max-width:1800px}
+  /* 친구 카드 목록 */
+  .board{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:10px}
+  .ctile{display:flex;align-items:center;gap:10px;text-align:left;background:#fff;color:var(--ink);border:3px solid var(--gold2);border-radius:14px;padding:10px 12px;box-shadow:0 4px 0 #e6d6a8}
+  .ctile .qm{flex:none;width:54px;height:54px;border-radius:10px;background:var(--navy);color:var(--gold2);font-family:'Black Han Sans';font-size:34px;display:flex;align-items:center;justify-content:center}
+  .ctile img{flex:none;width:54px;height:54px;object-fit:cover;border-radius:10px}
+  .ctile .cn{font-size:21px;color:var(--navy)} .ctile .cs{font-size:15px;color:#8a7a55}
+  .ctile.done{border-color:#cfe6d6;background:#f3faf5;box-shadow:none}
+  .mybox{gap:10px;padding:10px 14px} .mybox .stat{min-width:0;padding:4px 14px;margin:0;font-size:15px} .mybox .stat b{font-size:24px;display:inline;margin-left:6px}
+  /* 전체 퀴즈 (선생님 TV) */
+  .tvq{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;align-items:start}
+  .tvq .placard{max-width:none} .tvq .placard p{font-size:32px} .tvq .placard .title{font-size:38px} .tvq .placard .lock{font-size:24px}
+  .tvq .works{grid-template-columns:repeat(4,1fr)} .tvq .work{cursor:default} .tvq .work img{height:150px} .tvq .work .no{font-size:26px}
+  .tvq .work .cnt{font-family:'Black Han Sans';font-size:22px;color:var(--gold)}
+  .tvbar{display:flex;align-items:center;gap:14px;background:var(--navy);color:#fff;border-radius:16px;padding:12px 18px;margin:6px 0 14px;font-size:24px}
+  .tvbar h2{color:var(--gold2);font-size:32px}
+  .tvbtn button{font-size:24px;padding:14px 26px}
+  .pod{display:flex;justify-content:center;align-items:flex-end;gap:18px;margin:20px 0}
+  .pod>div{background:var(--soft);border:3px solid var(--gold2);border-radius:16px;text-align:center;padding:14px 22px;min-width:220px}
+  .pod b{display:block;font-family:'Black Han Sans';font-size:34px;color:var(--navy)}
   .fame{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px}
   .fame .placard p{font-size:17px}
   .medal{position:absolute;right:14px;top:10px;font-size:34px}
@@ -210,6 +231,9 @@ var BANNED = ['박노수', '리히텐슈타인', '리히텐', '이동기', '아�
 <!-- 퀴즈 -->
 <div id="quiz" class="wrap hidden"></div>
 
+<!-- 전체 퀴즈 (학생) -->
+<div id="live" class="wrap hidden"></div>
+
 <!-- 선생님 -->
 <div id="teacher" class="wrap hidden"></div>
 
@@ -245,6 +269,7 @@ var MORE_MAX = 2;   // 칸마다 더 쓸 수 있는 문장 수
 var MORE_PH = { 1: '예) 산 아래에는 작은 집도 보여요.', 2: '예) 물을 많이 섞어서 연하게 칠했어요.', 3: '예) 위쪽은 밝고 아래쪽은 어두워서 깊어 보여요.', 4: '예) 사람이 아주 작게 그려져 있어서 자연이 더 커 보여요.' };
 
 // ===================== 공통 =====================
+function skey(me) { return encodeURIComponent(String(me)).replace(/\./g, '%2E'); }   // 학생 키("번호 이름")를 저장소 칸 이름으로
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function ls(k, v) { try { if (v === undefined) return localStorage.getItem('docent_' + k); if (v === null) localStorage.removeItem('docent_' + k); else localStorage.setItem('docent_' + k, v); } catch (e) { return null; } }
@@ -257,7 +282,12 @@ function ga(w) { w = String(w).trim(); return w + (bat(w) ? '이' : '가'); }
 function eul(w) { w = String(w).trim(); return w + (bat(w) ? '을' : '를'); }
 function ro(w) { w = String(w).trim(); var j = jong(w); return w + (j === 0 || j === 8 ? '로' : '으로'); }
 function wa(a, b) { return a + (bat(a) ? '과 ' : '와 ') + b; }
-function show(id) { ['login', 'shome', 'write', 'quiz', 'teacher'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id); }); $('btnHome').classList.toggle('hidden', id === 'login' || id === 'shome' || id === 'teacher'); window.scrollTo(0, 0); }
+function show(id) {
+  // 전체 퀴즈 중이면 학생 화면 대신 전체 퀴즈를 보여 주고, 끝나면 돌아갈 화면만 기억해요
+  if (LIVE && LIVE.on && ME && ['shome', 'write', 'quiz'].indexOf(id) >= 0) { LIVE_PREV = id; id = 'live'; }
+  else if (id === 'live') LIVE_PREV = LIVE_PREV || ['shome', 'write', 'quiz'].filter(function (s) { return !$(s).classList.contains('hidden'); })[0] || 'shome';
+  ['login', 'shome', 'write', 'quiz', 'live', 'teacher'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id); }); $('btnHome').classList.toggle('hidden', id === 'login' || id === 'shome' || id === 'teacher' || id === 'live');
+  if (id === 'live' && LIVE && LIVE.on && ME) renderLive(); window.scrollTo(0, 0); }
 
 // ===================== 서버 (앱스크립트 / 체험 모드) =====================
 var DEMO = !API_URL && !FIREBASE;
@@ -319,6 +349,13 @@ var Mock = {
       var my = d.cards.filter(function (x) { return self.key(x) === p.me; })[0], w = my ? my.work : 0;
       return { work: w, cards: d.cards.filter(function (c) { return c.work === w && self.key(c) !== p.me; }) };
     }
+    if (p.a === 'board') {
+      var bc = {}, bd = {};
+      d.answers.forEach(function (a) { bc[a.cardId] = (bc[a.cardId] || 0) + 1; if (a.me === p.me) bd[a.cardId] = { stage: a.stage, pts: a.pts }; });
+      return { cards: d.cards.filter(function (c) { return self.key(c) !== p.me; }).map(function (c) { var o = JSON.parse(JSON.stringify(c)); delete o.no; delete o.suggest; delete o.grade; delete o.memo; o.n = bc[c.id] || 0; return o; }), done: bd };
+    }
+    if (p.a === 'live') return { live: d.live || null };
+    if (p.a === 'liveAns') { if (p.pin !== '1234') return { error: '비밀번호가 달라요' }; var la = (d.liveAns || {})[p.qid] || {}; return { ans: Object.keys(la).map(function (k) { return la[k]; }) }; }
     if (p.a === 'all') { if (p.pin !== '1234') return { error: '비밀번호가 달라요' }; return { phase: d.phase, cards: d.cards.map(function (c) { var o = JSON.parse(JSON.stringify(c)); o.grade = o.grade || ''; o.memo = o.memo || ''; return o; }), answers: d.answers }; }
     return {};
   },
@@ -332,7 +369,14 @@ var Mock = {
       this.save(d); return { ok: true, id: c.id };
     }
     if (o.a === 'answer') { if (!d.answers.some(function (a) { return a.me === o.me && a.cardId === o.cardId; })) d.answers.push({ me: o.me, cardId: o.cardId, stage: o.stage, pts: o.pts }); this.save(d); return { ok: true }; }
+    if (o.a === 'liveAns') {
+      var L = d.live; if (!L || L.status !== 'q' || L.qid !== o.qid || L.stage !== o.stage) return { error: 'late' };
+      d.liveAns = d.liveAns || {}; var m = d.liveAns[o.qid] = d.liveAns[o.qid] || {};
+      if (m[skey(o.me)]) return { ok: true, dup: true };
+      m[skey(o.me)] = { me: o.me, w: o.w, stage: o.stage, t: Date.now() }; this.save(d); return { ok: true };
+    }
     if (o.pin !== '1234') return { error: '비밀번호가 달라요' };
+    if (o.a === 'live') { d.live = o.live || null; if (o.clear || !o.live) d.liveAns = {}; this.save(d); return { ok: true }; }
     if (o.a === 'phase') { d.phase = o.phase; this.save(d); return { ok: true }; }
     if (o.a === 'reset') { this.save({ phase: 'write', cards: [], answers: [] }); return { ok: true }; }
     if (o.a === 'grade') { var g = d.cards.filter(function (x) { return x.id === o.cardId; })[0]; if (!g) return { error: '카드를 찾을 수 없어요' }; g.grade = o.grade || ''; if (o.memo != null) g.memo = o.memo; this.save(d); return { ok: true }; }
@@ -362,7 +406,13 @@ var FB = {
     });
   },
   ref: function (p) { return this.db.ref(FIREBASE_ROOT + (p ? '/' + p : '')); },
-  key: function (me) { return encodeURIComponent(String(me)).replace(/\./g, '%2E'); },
+  key: function (me) { return skey(me); },
+  // 실시간 구독: 값이 바뀔 때마다 fn(값). 돌려주는 함수를 부르면 구독을 끊어요
+  watch: function (path, fn) {
+    var self = this, r = null, h = null, off = false;
+    this.init().then(function () { if (off) return; r = self.ref(path); h = r.on('value', function (s) { fn(s.val()); }, function () { fn(undefined); }); });
+    return function () { off = true; if (r) r.off('value', h); };
+  },
   list: function (v) { return Object.keys(v || {}).map(function (k) { return v[k]; }); },
   pub: function (c) { var o = JSON.parse(JSON.stringify(c)); delete o.no; delete o.suggest; if (!SHOW_WRITER) delete o.name; return o; },
   err: function (e) { return { error: /permission|PERMISSION/.test(String(e && (e.code || e.message))) ? '권한이 없어요 (선생님 계정으로 로그인했는지 확인해 주세요)' : '연결이 안 돼요. 다시 시도해 주세요' }; },
@@ -373,6 +423,8 @@ var FB = {
     var self = this;
     if (p.a === 'boot') return this.val('phase').then(function (ph) { return { phase: ph || 'write', showWriter: SHOW_WRITER }; });
     if (p.a === 'images') return this.val('images').then(function (v) { var r = {}; Object.keys(v || {}).forEach(function (k) { r[k.replace(/^w/, '')] = v[k]; }); return r; });
+    if (p.a === 'live') return this.val('live').then(function (v) { return { live: v || null }; }).catch(function (e) { return self.err(e); });
+    if (p.a === 'liveAns') return this.val('liveAns/' + p.qid).then(function (v) { return { ans: self.list(v) }; }).catch(function (e) { return self.err(e); });
     if (p.a === 'all') {
       return this.user().then(function (u) {
         if (!u) return { error: 'login' };
@@ -386,6 +438,11 @@ var FB = {
     return Promise.all([this.val('phase'), this.val('cards'), this.val('answers')]).then(function (r) {
       var phase = r[0] || 'write', cards = self.list(r[1]), answers = self.list(r[2]);
       var mine = function (c) { return c.no + ' ' + c.name === p.me; };
+      if (p.a === 'board') {
+        var bc = {}, bd = {};
+        answers.forEach(function (a) { bc[a.cardId] = (bc[a.cardId] || 0) + 1; if (a.me === p.me) bd[a.cardId] = { stage: a.stage, pts: a.pts }; });
+        return { cards: cards.filter(function (c) { return !mine(c); }).map(function (c) { var o = self.pub(c); o.n = bc[c.id] || 0; return o; }), done: bd };
+      }
       if (p.a === 'mine') {
         var c = cards.filter(mine)[0], res = { card: c ? self.pub(c) : null, solved: [], detective: 0 };
         answers.forEach(function (a) { if (a.me === p.me) { res.solved.push(a.cardId); res.detective += a.pts; } });
@@ -413,7 +470,7 @@ var FB = {
     return this.init().then(function () {
       if (o.a === 'card') {
         return self.val('phase').then(function (ph) {
-          if ((ph || 'write') !== 'write') return { error: '지금은 카드를 쓸 수 없어요 (선생님이 퀴즈를 시작했어요)' };
+          if ((ph || 'write') !== 'write') return { error: '지금은 카드를 쓸 수 없어요 (선생님이 카드 쓰기를 마감했어요)' };
           var ref = self.ref('cards/' + self.key(o.no + ' ' + o.name));
           return ref.get().then(function (s) {
             var old = s.val(), c = JSON.parse(JSON.stringify(o.card));
@@ -428,8 +485,14 @@ var FB = {
         return self.ref('answers/' + self.key(o.me) + '__' + o.cardId).set({ me: o.me, cardId: o.cardId, stage: o.stage, pts: o.pts, t: Date.now() })
           .then(function () { return { ok: true }; }, function () { return { ok: true, dup: true }; });
       }
+      if (o.a === 'liveAns') {
+        // 보안 규칙: 지금 문제(qid)·지금 힌트 단계일 때 한 번만 낼 수 있어요
+        return self.ref('liveAns/' + o.qid + '/' + skey(o.me)).set({ me: o.me, w: o.w, stage: o.stage, t: Date.now() })
+          .then(function () { return { ok: true }; }, function () { return { error: 'late' }; });
+      }
+      if (o.a === 'live') return self.ref().update(o.clear || !o.live ? { live: o.live || null, liveAns: null } : { live: o.live }).then(function () { return { ok: true }; });
       if (o.a === 'phase') return self.ref('phase').set(o.phase).then(function () { return { ok: true, phase: o.phase }; });
-      if (o.a === 'reset') return self.ref().update({ cards: null, answers: null, grades: null, phase: 'write' }).then(function () { return { ok: true }; });
+      if (o.a === 'reset') return self.ref().update({ cards: null, answers: null, grades: null, live: null, liveAns: null, phase: 'write' }).then(function () { return { ok: true }; });
       if (o.a === 'grade') {
         var upd = { grade: o.grade || '' }; if (o.memo != null) upd.memo = o.memo;
         return self.ref('grades/' + o.cardId).update(upd).then(function () { return { ok: true }; });
@@ -478,52 +541,89 @@ function doLogin() {
 function logout() { ME = null; ls('me', null); $('who').textContent = ''; show('login'); }
 
 // ===================== 학생 홈 =====================
-var homeTimer = null;
+// 카드를 내면 바로 친구 카드 목록이 열려요. 자기 속도대로 원하는 친구 카드를 골라 맞혀요.
+var homeTimer = null, HOME = { mine: null, board: null, sig: '' };
 function home() {
   if (!ME) { show('login'); return; }
   $('who').innerHTML = esc(ME.no + '번 ' + ME.name) + ' <a href="#" onclick="logout();return false" style="color:#e9c46a;font-size:15px;margin-left:6px">바꾸기</a>';
-  show('shome'); $('shome').innerHTML = '<div class="center" style="margin-top:60px">불러오는 중…</div>';
-  Promise.all([apiGet({ a: 'boot' }), apiGet({ a: 'mine', me: ME.key }), loadImages()]).then(function (r) {
-    PHASE = r[0].phase || 'write'; SHOW_WRITER = r[0].showWriter !== false; renderHome(r[1]);
-  }).catch(function () { $('shome').innerHTML = '<div class="box center" style="margin-top:40px">연결이 안 돼요. 잠시 뒤 <button onclick="home()">다시 시도</button></div>'; });
+  show('shome'); $('shome').innerHTML = '<div class="center" style="margin-top:60px">불러오는 중…</div>'; HOME.sig = '';
+  Promise.all([homeData(), loadImages()]).then(function () { renderHome(); })
+    .catch(function () { $('shome').innerHTML = '<div class="box center" style="margin-top:40px">연결이 안 돼요. 잠시 뒤 <button onclick="home()">다시 시도</button></div>'; });
   clearInterval(homeTimer);
-  homeTimer = setInterval(function () { if ($('shome').classList.contains('hidden')) return; apiGet({ a: 'boot' }).then(function (b) { if (b.phase && b.phase !== PHASE) home(); }); }, 10000);
+  homeTimer = setInterval(function () {
+    if ($('shome').classList.contains('hidden') || !$('modal').classList.contains('hidden')) return;
+    var old = HOME.sig; homeData().then(function () { if (HOME.sig !== old) renderHome(); }).catch(function () {});
+  }, 10000);
+  startLiveWatch();
 }
-function renderHome(mine) {
-  var h = '';
-  if (PHASE === 'write') {
-    if (mine.card) {
-      h += '<h2 style="font-size:30px;color:var(--navy);margin:8px 0 12px">✅ 카드를 제출했어요!</h2>' + placard(mine.card, { full: true, title: true }) +
-        '<div class="row" style="justify-content:center;margin-top:16px"><button class="ghost" onclick="startWrite(true)">✏️ 고쳐 쓰기</button></div>' +
-        '<div class="center" style="margin-top:14px;color:#7a6a45">선생님이 퀴즈를 시작하면 이 화면이 바뀌어요.</div>';
-    } else {
+function homeData() {
+  return Promise.all([apiGet({ a: 'boot' }), apiGet({ a: 'mine', me: ME.key }), apiGet({ a: 'board', me: ME.key })]).then(function (r) {
+    if (r[1].error || r[2].error) throw new Error(r[1].error || r[2].error);
+    PHASE = r[0].phase || 'write'; SHOW_WRITER = r[0].showWriter !== false; HOME.mine = r[1]; HOME.board = r[2];
+    HOME.sig = JSON.stringify([PHASE, r[1], r[2]]);
+  });
+}
+function renderHome() {
+  var mine = HOME.mine, h = '';
+  if (!mine.card) {
+    if (PHASE === 'write') {
       h += '<div class="box center" style="margin-top:30px"><h2 style="font-size:34px;color:var(--navy)">🎨 오늘의 미션</h2>' +
-        '<p style="font-size:22px">작품 하나를 골라 <b>도슨트 카드</b>를 써요.<br>친구들이 내 카드만 보고 어떤 작품인지 맞혀요.<br><b>빨리, 많이 맞힐수록</b> 설명을 잘 쓴 거예요!</p>' +
+        '<p style="font-size:22px">작품 하나를 골라 <b>도슨트 카드</b>를 써요.<br>카드를 내면 <b>친구들 카드를 골라 맞힐 수</b> 있어요.<br>친구가 <b>빨리, 많이 맞힐수록</b> 설명을 잘 쓴 거예요!</p>' +
         '<button class="gold" style="font-size:24px;padding:16px 34px" onclick="startWrite(false)">카드 쓰러 가기 →</button></div>';
-    }
-  } else if (PHASE === 'quiz') {
-    h += '<div class="box center" style="margin-top:30px"><h2 style="font-size:34px;color:var(--navy)">🕵️ 작품 맞히기 퀴즈</h2>' +
-      '<p style="font-size:21px">친구의 도슨트 카드를 읽고 어떤 작품인지 맞혀요.<br>힌트를 적게 볼수록 점수가 커요! <b>100 → 70 → 50 → 30점</b></p>' +
-      '<div style="margin:10px 0">내 탐정 점수 <span class="score">' + mine.detective + '</span>점 · 푼 카드 ' + mine.solved.length + '장</div>' +
-      '<button class="gold" style="font-size:24px;padding:16px 34px" onclick="startQuiz()">퀴즈 시작 →</button></div>';
-  } else {
-    h += myResult(mine) + '<div id="gal"></div>';
-    setTimeout(loadGallery, 50);
-  }
+    } else h += '<div class="box center" style="margin-top:20px">카드 쓰기 시간이 끝났어요. 친구 카드를 골라 맞혀 봐요!</div>';
+  } else h += myBox(mine);
+  if (mine.card || PHASE !== 'write') h += boardHtml(HOME.board);
+  if (PHASE === 'done' && mine.card) { h += '<div id="gal"></div>'; setTimeout(loadGallery, 50); }
   $('shome').innerHTML = h;
 }
-function myResult(mine) {
-  if (!mine.card) return '<div class="box center" style="margin-top:30px">제출한 카드가 없어요.</div>';
-  var st = mine.stages || [0, 0, 0, 0, 0], mx = Math.max.apply(null, st.concat([1]));
-  var bars = st.map(function (n, i) { return '<div style="height:' + (n / mx * 100) + '%"><span>' + ['힌트1', '힌트2', '힌트3', '힌트4', '못 맞힘'][i] + ' ' + n + '명</span></div>'; }).join('');
-  return '<h2 style="font-size:30px;color:var(--navy);margin:8px 0">📜 내 카드 결과</h2>' +
-    '<div class="center"><div class="stat">내 카드를 푼 친구<b>' + mine.count + '명</b></div><div class="stat">평균 점수<b>' + mine.avg + '점</b></div><div class="stat">내 탐정 점수<b>' + mine.detective + '점</b></div></div>' +
-    '<div class="box" style="margin:12px 0 30px"><div>친구들이 몇 번째 힌트에서 맞혔을까?</div><div class="bars">' + bars + '</div><div style="height:26px"></div></div>' +
-    placard(mine.card, { full: true, title: true });
+function myBox(mine) {
+  var canEdit = PHASE === 'write' && !mine.count;
+  return '<div class="box mybox row"><h2 style="font-size:24px;color:var(--navy)">✅ 내 카드</h2>' +
+    '<div class="stat">푼 친구<b>' + (mine.count || 0) + '명</b></div><div class="stat">평균 점수<b>' + (mine.avg || 0) + '점</b></div>' +
+    '<div class="stat">내 탐정 점수<b>' + mine.detective + '점</b></div><div style="flex:1"></div>' +
+    '<button class="ghost" onclick="showMine()">📄 내 카드 보기</button>' + (canEdit ? '<button class="ghost" onclick="startWrite(true)">✏️ 고쳐 쓰기</button>' : '') + '</div>';
+}
+function showMine() {
+  var mine = HOME.mine, h = '';
+  if (mine.count) {
+    var st = mine.stages || [0, 0, 0, 0, 0], mx = Math.max.apply(null, st.concat([1]));
+    h += '<div class="box" style="margin-bottom:14px"><div>친구들이 몇 번째 힌트에서 맞혔을까?</div><div class="bars" style="height:90px">' +
+      st.map(function (n, i) { return '<div style="height:' + (n / mx * 100) + '%"><span>' + ['힌트1', '힌트2', '힌트3', '힌트4', '못 맞힘'][i] + ' ' + n + '명</span></div>'; }).join('') + '</div><div style="height:26px"></div>' +
+      (PHASE === 'write' ? '<div style="font-size:15px;color:#8a7a55">친구가 이미 내 카드를 풀어서 이제 고칠 수 없어요.</div>' : '') + '</div>';
+  } else h += '<div class="tip" style="margin-bottom:12px">아직 내 카드를 푼 친구가 없어요.' + (PHASE === 'write' ? ' 친구가 풀기 전까지는 고쳐 쓸 수 있어요.' : '') + '</div>';
+  modal(h + placard(mine.card, { full: true, title: true }) + '<div class="center" style="margin-top:12px"><button onclick="closeModal()">닫기</button></div>');
+}
+function boardHtml(b) {
+  var cards = (b && b.cards) || [], done = (b && b.done) || {};
+  var nDone = cards.filter(function (c) { return done[c.id]; }).length;
+  cards = cards.slice().sort(function (x, y) { return (done[x.id] ? 1 : 0) - (done[y.id] ? 1 : 0) || x.n - y.n || String(x.name).localeCompare(String(y.name)); });
+  var h = '<div class="row" style="margin:16px 0 6px"><h2 style="font-size:30px;color:var(--navy)">🕵️ 친구 카드 맞히기</h2><div style="flex:1"></div>' +
+    '<div style="font-size:20px">푼 카드 <b>' + nDone + '</b> / ' + cards.length + '</div></div>' +
+    '<div class="tip">맞히고 싶은 친구 카드를 눌러요. 힌트를 적게 볼수록 점수가 커요! <b>100 → 70 → 50 → 30점</b></div>';
+  if (!cards.length) return h + '<div class="box center" style="margin-top:10px">아직 카드를 낸 친구가 없어요. 조금만 기다려요! (10초마다 저절로 새로 고쳐져요)</div>';
+  return h + '<div class="board">' + cards.map(function (c, i) {
+    var d = done[c.id], nm = c.name ? esc(c.name) : '비밀 도슨트 ' + (i + 1);
+    if (d) return '<button class="ctile done" onclick="openCard(\'' + c.id + '\')"><img src="' + pic(c.work) + '"><div><div class="cn">' + nm + '</div>' +
+      '<div class="cs">' + (d.stage < 4 ? '✅ ' + d.pts + '점' : '😅 못 맞힘') + '</div></div></button>';
+    var prog = qprog(c.id);
+    return '<button class="ctile" onclick="openCard(\'' + c.id + '\')"><div class="qm">?</div><div><div class="cn">' + nm + '</div>' +
+      '<div class="cs">' + (prog.stage ? '🔓 힌트 ' + (prog.stage + 1) + '까지 봤어요' : c.n ? '🕵️ ' + c.n + '명이 풀었어요' : '✨ 첫 번째로 풀어 봐요!') + '</div></div></button>';
+  }).join('') + '</div>';
+}
+function openCard(id) {
+  var c = HOME.board.cards.filter(function (x) { return x.id === id; })[0], d = HOME.board.done[id];
+  if (!c) return;
+  if (d) {
+    modal('<div class="row" style="align-items:flex-start;gap:16px"><img src="' + pic(c.work) + '" style="width:260px;border-radius:10px"><div style="flex:1;min-width:300px">' +
+      '<div class="result ' + (d.stage < 4 ? 'ok' : 'no') + '" style="margin-top:0">' + (d.stage < 4 ? '✅ 힌트 ' + (d.stage + 1) + '에서 맞혔어요 · ' + d.pts + '점' : '😅 못 맞혔던 카드예요') + '</div>' +
+      placard(c, { full: true, title: true, sign: c.name || '' }) + '</div></div><div class="center" style="margin-top:12px"><button onclick="closeModal()">닫기</button></div>');
+    return;
+  }
+  startQuizCard(c);
 }
 function loadGallery() {
   apiGet({ a: 'gallery', me: ME.key }).then(function (g) {
-    if (g.error || !g.cards) return;
+    if (g.error || !g.cards || !$('gal')) return;
     var h = '<h2 style="font-size:28px;color:var(--navy);margin:30px 0 6px">👀 같은 작품, 다른 생각</h2>' +
       '<div class="tip" style="font-size:19px">나와 같은 작품을 고른 친구들의 카드예요. 나와 <b>다르게 느낀</b> 친구를 찾아 말해 보세요.<br>"나는 ( )라고 느꼈는데, ( )는 ( )라고 느꼈어요. 왜냐하면 ( )."</div>';
     if (!g.cards.length) h += '<div class="box center" style="margin-top:10px">같은 작품을 고른 친구가 없어요. 선생님 화면에서 다른 작품 카드를 함께 봐요!</div>';
@@ -690,25 +790,24 @@ function submitCard() {
   }).catch(function () { toast('제출이 안 됐어요. 다시 눌러 주세요.', 4000); });
 }
 
-// ===================== 퀴즈 =====================
+// ===================== 퀴즈 (친구 카드 한 장씩) =====================
+// 푸는 중에 나갔다 와도 이미 연 힌트·틀린 작품은 그대로예요(처음부터 다시 100점에 도전하는 걸 막아요).
 var Q = { cards: [], i: 0, stage: 0, out: [], total: 0, finished: false };
-function startQuiz() {
-  show('quiz'); $('quiz').innerHTML = '<div class="center" style="margin-top:60px">카드를 받는 중…</div>';
-  apiGet({ a: 'quiz', me: ME.key }).then(function (r) {
-    if (r.error) { $('quiz').innerHTML = '<div class="box center" style="margin-top:40px">' + esc(r.error) + '<br><br><button onclick="home()">처음으로</button></div>'; return; }
-    if (!r.cards.length) { $('quiz').innerHTML = '<div class="box center" style="margin-top:40px"><h2 style="font-size:30px">🏆 모든 카드를 다 풀었어요!</h2><br><button onclick="home()">처음으로</button></div>'; return; }
-    Q = { cards: r.cards, i: 0, stage: 0, out: [], total: 0, finished: false, left: r.left }; renderQuiz();
-  });
+function qprog(id) { try { return JSON.parse(ls('qp_' + ME.key + '_' + id)) || { stage: 0, out: [] }; } catch (e) { return { stage: 0, out: [] }; } }
+function startQuizCard(c) {
+  var p = qprog(c.id);
+  Q = { cards: [c], i: 0, stage: p.stage || 0, out: p.out || [], total: 0, finished: false };
+  show('quiz'); renderQuiz();
 }
 function renderQuiz() {
-  var c = Q.cards[Q.i], dots = Q.cards.map(function (_, j) { return '<span class="' + (j < Q.i ? 'd' : j === Q.i ? 'c' : '') + '"></span>'; }).join('');
-  var h = '<div class="qhead"><div class="dots">' + dots + '</div><div style="flex:1"></div><div>이번 판 점수</div><div class="score">' + Q.total + '</div></div>';
+  var c = Q.cards[Q.i], nm = c.name ? esc(c.name) + '의 카드' : '친구 카드';
+  var h = '<div class="qhead"><button class="ghost" style="font-size:16px;padding:6px 12px" onclick="home()">← 목록</button><h2 style="font-size:26px;color:var(--navy)">🕵️ ' + nm + '</h2><div style="flex:1"></div></div>';
   if (Q.finished) {
     var right = Q.out.indexOf(c.work) < 0 && Q.stage < 4;
     h += '<div class="result ' + (right ? 'ok' : 'no') + ' pop">' + (right ? '🎉 정답! +' + STAGE_PTS[Q.stage] + '점' : '😅 아쉬워요! 정답은 ' + c.work + '번이에요') + '</div>' +
       '<div class="row" style="align-items:flex-start;gap:16px"><img src="' + pic(c.work) + '" style="width:240px;border-radius:10px"><div style="flex:1;min-width:300px">' +
       placard(c, { full: true, title: true, sign: SHOW_WRITER ? c.name : '' }) + '</div></div>' +
-      '<div class="center" style="margin-top:16px"><button class="gold" style="font-size:22px;padding:14px 34px" onclick="nextCard()">' + (Q.i < Q.cards.length - 1 ? '다음 카드 →' : '결과 보기 →') + '</button></div>';
+      '<div class="center" style="margin-top:16px"><button class="gold" style="font-size:22px;padding:14px 34px" onclick="home()">다른 친구 카드 고르기 →</button></div>';
   } else {
     h += '<div class="qgrid"><div>' + placard(c, { stage: Q.stage }) +
       '<div class="center" style="margin:14px 0 8px;font-size:21px">어떤 작품일까요? 지금 맞히면 <b style="color:var(--gold)">' + STAGE_PTS[Q.stage] + '점</b></div></div>' +
@@ -723,16 +822,78 @@ function guess(n) {
   if (n === c.work) { Q.total += STAGE_PTS[Q.stage]; finishCard(); return; }
   Q.out.push(n); Q.stage++;
   if (Q.stage >= 4 || Q.out.length >= WORKS.length - 1) { Q.stage = 4; finishCard(); return; }
+  ls('qp_' + ME.key + '_' + c.id, JSON.stringify({ stage: Q.stage, out: Q.out }));
   toast('땡! 힌트가 하나 더 열렸어요 🔓'); renderQuiz();
 }
 function finishCard() {
   var c = Q.cards[Q.i]; Q.finished = true; $('toast').classList.add('hidden'); renderQuiz();
-  apiPost({ a: 'answer', me: ME.key, cardId: c.id, stage: Q.stage, pts: STAGE_PTS[Q.stage] }).catch(function () { toast('점수 저장이 안 됐어요. 인터넷을 확인해 주세요.', 4000); });
+  apiPost({ a: 'answer', me: ME.key, cardId: c.id, stage: Q.stage, pts: STAGE_PTS[Q.stage] }).then(function (r) {
+    if (r && r.error) { toast('점수 저장이 안 됐어요: ' + r.error, 4000); return; }
+    ls('qp_' + ME.key + '_' + c.id, null);
+  }).catch(function () { toast('점수 저장이 안 됐어요. 인터넷을 확인해 주세요.', 4000); });
 }
-function nextCard() {
-  if (Q.i < Q.cards.length - 1) { Q.i++; Q.stage = 0; Q.out = []; Q.finished = false; renderQuiz(); window.scrollTo(0, 0); return; }
-  $('quiz').innerHTML = '<div class="box center" style="margin-top:30px"><h2 style="font-size:34px;color:var(--navy)">🕵️ 이번 판 끝!</h2><div class="stat" style="margin:16px">이번 판 점수<b>' + Q.total + '점</b></div><br>' +
-    (Q.left > 0 ? '<button class="gold" style="font-size:22px" onclick="startQuiz()">카드 더 풀기 →</button> ' : '') + '<button class="ghost" onclick="home()">처음으로</button></div>';
+
+// ===================== 전체 퀴즈 (학생) =====================
+// 선생님이 [전체 퀴즈]를 켜면 무엇을 하던 중이든 이 화면으로 바뀌고, 끝나면 하던 화면으로 돌아가요.
+var LIVE = null, LIVE_PREV = null, LIVE_PICK = null, liveOff = null;
+function watchLive(fn) {
+  if (FIREBASE) return FB.watch('live', fn);
+  var t = setInterval(go, DEMO ? 1000 : 4000);
+  function go() { apiGet({ a: 'live' }).then(function (r) { if (r && !r.error) fn(r.live || null); }).catch(function () {}); }
+  go(); return function () { clearInterval(t); };
+}
+function startLiveWatch() { if (!liveOff) liveOff = watchLive(onLive); }
+function onLive(L) {
+  if (L === undefined) return;
+  var q = LIVE && LIVE.qid; LIVE = L;
+  if (!L || L.qid !== q) LIVE_PICK = null;
+  if (!ME || !$('teacher').classList.contains('hidden') || !$('login').classList.contains('hidden')) return;
+  var on = !$('live').classList.contains('hidden');
+  if (L && L.on) { if (!on) { closeModal(); show('live'); } renderLive(); }
+  else if (on) { var p = LIVE_PREV; LIVE_PREV = null; if (p && p !== 'shome') show(p); else home(); }
+}
+function liveMine(qid) { try { return JSON.parse(ls('live_' + ME.key + '_' + qid)); } catch (e) { return null; } }
+function liveRank(L) {
+  var s = L.scores || {};
+  return Object.keys(s).map(function (k) { return s[k]; }).sort(function (a, b) { return b.pts - a.pts; });
+}
+function meLabel(me) { return String(me).replace(/^(\d+) /, '$1번 '); }
+function renderLive() {
+  var L = LIVE, my = liveMine(L.qid), sc = ((L.scores || {})[skey(ME.key)] || {}).pts || 0;
+  var h = '<div class="qhead"><h2 style="font-size:28px;color:var(--navy)">🎮 전체 퀴즈</h2>' +
+    (L.status !== 'end' ? '<div style="font-size:20px">' + (L.i + 1) + ' / ' + L.n + '번 문제</div>' : '') + '<div style="flex:1"></div><div>내 점수</div><div class="score">' + sc + '</div></div>';
+  if (L.status === 'end') {
+    var rk = liveRank(L), pos = rk.map(function (x) { return x.me; }).indexOf(ME.key);
+    h += '<div class="box center"><h2 style="font-size:36px;color:var(--navy)">🏁 전체 퀴즈 끝!</h2>' +
+      '<div class="stat" style="margin:16px">내 점수<b>' + sc + '점</b></div>' + (pos >= 0 ? '<div class="stat" style="margin:16px">내 순위<b>' + (pos + 1) + '등</b></div>' : '') +
+      '<div style="font-size:21px;margin-top:8px">📺 선생님 화면에서 순위를 함께 봐요!</div></div>';
+  } else if (L.status === 'show') {
+    var c = JSON.parse(JSON.stringify(L.card)); c.work = L.ans;
+    var res = L.writer === ME.key ? '<div class="result ok pop">😎 내 카드였어요! 친구 ' + (L.right || 0) + '명이 맞혔어요</div>'
+      : !my ? '<div class="result no">⏰ 이번 문제는 답을 안 냈어요 · 정답은 ' + L.ans + '번</div>'
+      : my.w === L.ans ? '<div class="result ok pop">🎉 정답! +' + STAGE_PTS[my.stage] + '점</div>' : '<div class="result no pop">😅 아쉬워요! 정답은 ' + L.ans + '번이에요</div>';
+    h += res + '<div class="row" style="align-items:flex-start;gap:16px"><img src="' + pic(L.ans) + '" style="width:220px;border-radius:10px"><div style="flex:1;min-width:300px">' +
+      placard(c, { full: true, title: true, sign: L.wname || '' }) + '</div></div><div class="center" style="margin-top:14px;color:#7a6a45">선생님이 다음 문제를 열 때까지 기다려요</div>';
+  } else if (L.writer === ME.key) {
+    h += '<div class="result ok">😎 내 카드 문제예요! 이번 문제는 쉬면서 친구들이 맞히는 걸 지켜봐요</div>' + placard(L.card, { stage: L.stage });
+  } else {
+    var pick = my ? my.w : LIVE_PICK;
+    h += '<div class="qgrid"><div>' + placard(L.card, { stage: L.stage }) +
+      (my ? '<div class="result ok" style="font-size:21px">✅ ' + my.w + '번으로 냈어요! 정답 공개를 기다려요</div>'
+        : '<div class="center" style="margin:14px 0 8px;font-size:21px">작품을 고르고 [제출]을 눌러요. 지금 내면 <b style="color:var(--gold)">' + STAGE_PTS[L.stage] + '점</b></div>' +
+          '<div class="center"><button class="green" style="font-size:22px;padding:12px 34px"' + (pick ? '' : ' disabled') + ' onclick="liveSubmit()">' + (pick ? pick + '번으로 제출' : '작품을 골라요') + '</button></div>') +
+      '</div><div class="works">' + WORKS.map(function (w) {
+        return '<button class="work' + (pick === w.no ? ' sel' : '') + '"' + (my ? ' disabled' : '') + ' onclick="LIVE_PICK=' + w.no + ';renderLive()"><img src="' + pic(w.no) + '"><span class="no">' + w.no + '번</span></button>';
+      }).join('') + '</div></div>';
+  }
+  $('live').innerHTML = h;
+}
+function liveSubmit() {
+  var L = LIVE, w = LIVE_PICK; if (!L || !w) return;
+  apiPost({ a: 'liveAns', me: ME.key, qid: L.qid, w: w, stage: L.stage }).then(function (r) {
+    if (r && r.error) { toast(r.error === 'late' ? '앗, 그사이 힌트가 열렸거나 마감됐어요. 다시 골라 주세요' : r.error, 3500); return; }
+    ls('live_' + ME.key + '_' + L.qid, JSON.stringify({ w: w, stage: L.stage })); LIVE_PICK = null; renderLive();
+  }).catch(function () { toast('제출이 안 됐어요. 다시 눌러 주세요.'); });
 }
 
 // ===================== 선생님 화면 =====================
@@ -744,7 +905,7 @@ function logoTap() {
   if (TAP.n >= 3 && $('teacher').classList.contains('hidden')) { TAP.n = 0; clearInterval(homeTimer); loadImages().then(teacherStart); }
 }
 function leaveTeacher() {
-  clearInterval(T.timer); T.pin = ''; T.data = null; closeModal();
+  clearInterval(T.timer); if (T.ansOff) T.ansOff(); T.ansOff = null; T.ansQ = null; T.mode = ''; T.L = null; T.pin = ''; T.data = null; closeModal();
   if (FIREBASE) FB.logout();   // 학생 태블릿에서 선생님 로그인이 남지 않게
   if (/[?&]teacher/.test(location.search)) history.replaceState(null, '', location.pathname);
   try { ME = JSON.parse(ls('me') || 'null'); } catch (e) { ME = null; }
@@ -775,11 +936,12 @@ function loadAll() {
       else toast(d.error);
       return;
     }
-    T.data = d; renderTeacher();
+    var first = !T.data; T.data = d; renderTeacher();
+    if (first) apiGet({ a: 'live' }).then(function (r) { if (r && r.live && r.live.on && !T.mode) { T.L = r.live; T.mode = 'live'; liveAnsSub(); renderLiveT(); } });
     clearInterval(T.timer); T.timer = setInterval(function () { apiGet({ a: 'all', pin: T.pin }).then(function (x) { if (!x.error) { T.data = x; renderTeacher(true); } }); }, FIREBASE ? 4000 : 10000);
   });
 }
-function setPhase(p) { apiPost({ a: 'phase', pin: T.pin, phase: p }).then(function (r) { if (r && r.error) { toast(r.error); return; } toast({ write: '카드 쓰기 시간', quiz: '퀴즈 시간', done: '결과 공개' }[p] + '으로 바꿨어요'); loadAll(); }); }
+function setPhase(p) { apiPost({ a: 'phase', pin: T.pin, phase: p }).then(function (r) { if (r && r.error) { toast(r.error); return; } toast({ write: '쓰기 · 맞히기', quiz: '퀴즈', done: '마감 · 생각 나누기' }[p] + '(으)로 바꿨어요'); loadAll(); }); }
 function stats() {
   var d = T.data, by = {};
   d.cards.forEach(function (c) { by[c.id] = { c: c, n: 0, sum: 0, st: [0, 0, 0, 0, 0] }; });
@@ -789,14 +951,17 @@ function stats() {
   return { by: by, det: det };
 }
 function renderTeacher(quiet) {
+  if (T.mode === 'live') return;
   if (quiet && !$('modal').classList.contains('hidden')) return;
   if (quiet && document.activeElement && document.activeElement.tagName === 'SELECT') return;
   var d = T.data, S = stats(), list = Object.keys(S.by).map(function (k) { return S.by[k]; });
   var h = '<div class="row" style="margin:8px 0"><h2 style="font-size:30px;color:var(--navy)">🎛️ 선생님 화면</h2><div style="flex:1"></div>' +
     '<span>카드 <b>' + d.cards.length + '</b>장 · 응답 <b>' + d.answers.length + '</b>개</span> <button class="ghost" onclick="loadAll()">새로고침</button> <button class="ghost" onclick="leaveTeacher()">나가기</button></div>' +
-    '<div class="row phase">' + [['write', '✏️ 카드 쓰기'], ['quiz', '🕵️ 퀴즈'], ['done', '📜 결과 공개']].map(function (p) {
+    '<div class="row phase">' + [['write', '✏️ 쓰기 · 맞히기'], ['done', '🔒 마감 · 생각 나누기']].map(function (p) {
       return '<button class="' + (d.phase === p[0] ? 'on' : 'ghost') + '" onclick="setPhase(\'' + p[0] + '\')">' + p[1] + '</button>';
-    }).join('') + '<div style="flex:1"></div><button class="red" style="font-size:15px" onclick="resetAll()">전체 지우기</button></div>' +
+    }).join('') + '<button class="green" onclick="liveSetup()">🎮 전체 퀴즈 시작</button><div style="flex:1"></div><button class="red" style="font-size:15px" onclick="resetAll()">전체 지우기</button></div>' +
+    '<div style="font-size:16px;color:#7a6a45;margin-top:6px">' + (d.phase === 'done' ? '🔒 마감: 카드를 새로 쓰거나 고칠 수 없어요. 친구 카드 맞히기는 계속되고, 학생 화면에 「같은 작품, 다른 생각」이 열려요.'
+      : '✏️ 학생은 카드를 내면 바로 친구 카드 목록이 열려서, 원하는 친구 카드를 골라 자기 속도로 맞혀요.') + '</div>' +
     '<div class="tabs">' + [['fame', '🏆 명예의 전당'], ['work', '🖼️ 작품별 카드'], ['grade', '📋 평가표'], ['det', '🕵️ 탐정 순위']].map(function (t) {
       return '<button class="' + (T.tab === t[0] ? 'on' : '') + '" onclick="T.tab=\'' + t[0] + '\';renderTeacher()">' + t[1] + '</button>';
     }).join('') + '</div>';
@@ -953,6 +1118,103 @@ function downloadExcel() {
   });
 }
 function resetAll() { if (!confirm('카드와 응답을 모두 지울까요? 되돌릴 수 없어요.')) return; apiPost({ a: 'reset', pin: T.pin }).then(function (r) { if (r && r.error) { toast(r.error); return; } toast('모두 지웠어요'); loadAll(); }); }
+
+// ===================== 전체 퀴즈 (선생님 TV) =====================
+// 선생님 화면이 문제를 하나씩 열고(live), 학생 태블릿은 그 문제를 받아 답을 내요(liveAns).
+function watchLiveAns(qid, fn) {
+  if (FIREBASE) return FB.watch('liveAns/' + qid, function (v) { fn(FB.list(v)); });
+  var t = setInterval(go, DEMO ? 1000 : 3000);
+  function go() { apiGet({ a: 'liveAns', pin: T.pin, qid: qid }).then(function (r) { if (r && !r.error) fn(r.ans || []); }).catch(function () {}); }
+  go(); return function () { clearInterval(t); };
+}
+function liveSetup() {
+  var n = T.data.cards.length;
+  if (n < 1) { toast('아직 낸 카드가 없어요'); return; }
+  var opts = [3, 5, 8, 10].filter(function (x) { return x < n; }).concat([n]);
+  modal('<h2 style="font-size:30px;color:var(--navy)">🎮 전체 퀴즈</h2><p style="font-size:20px">선생님 화면과 학생 태블릿에 같은 카드가 동시에 떠요.<br>힌트를 하나씩 열어 주고, 학생은 언제든 답을 낼 수 있어요. <b>일찍 낼수록 점수가 커요</b> (100 → 70 → 50 → 30점).<br>' +
+    '<span style="color:#8a7a55;font-size:17px">카드는 친구들이 덜 푼 카드부터 골라요. 카드 주인은 그 문제를 쉬어요.</span></p>' +
+    '<div class="row" style="justify-content:center;margin:16px 0">' + opts.map(function (x) { return '<button class="gold" style="font-size:22px" onclick="liveStart(' + x + ')">' + x + '문제' + (x === n ? ' (전부)' : '') + '</button>'; }).join('') + '</div>' +
+    '<div class="center"><button class="ghost" onclick="closeModal()">취소</button></div>');
+}
+function liveCard(c) {   // 학생에게 보내는 카드: 정답(작품 번호)·이름·평가는 빼요
+  var o = JSON.parse(JSON.stringify(c));['work', 'no', 'name', 'suggest', 'grade', 'memo', 'id', 't'].forEach(function (k) { delete o[k]; }); return o;
+}
+function liveQ(L, i) {
+  var c = T.data.cards.filter(function (x) { return x.id === L.order[i]; })[0];
+  L.i = i; L.qid = 'q' + (i + 1) + '_' + Date.now().toString(36); L.stage = 0; L.status = 'q';
+  L.card = liveCard(c); L.writer = c.no + ' ' + c.name; delete L.ans; delete L.wname; delete L.dist; delete L.right;
+  return L;
+}
+function liveStart(n) {
+  closeModal();
+  var S = stats(), order = T.data.cards.map(function (c) { return [c.id, (S.by[c.id] ? S.by[c.id].n : 0) + Math.random()]; })
+    .sort(function (a, b) { return a[1] - b[1]; }).slice(0, n).map(function (x) { return x[0]; });
+  liveSet(liveQ({ on: true, order: order, n: order.length, scores: {} }, 0), true);
+}
+function liveSet(L, clear) {
+  T.L = L; T.mode = L ? 'live' : ''; renderLiveT();
+  apiPost({ a: 'live', pin: T.pin, live: L, clear: !!clear }).then(function (r) { if (r && r.error) toast(r.error); });
+  liveAnsSub();
+}
+function liveAnsSub() {
+  var q = T.L && T.L.status === 'q' ? T.L.qid : (T.L && T.L.qid) || null;
+  if (T.ansQ === q) return;
+  if (T.ansOff) T.ansOff(); T.ansOff = null; T.ansQ = q; T.ans = [];
+  if (q) T.ansOff = watchLiveAns(q, function (list) { if (T.ansQ === q) { T.ans = list; if (T.mode === 'live') renderLiveT(); } });
+}
+function liveHint() { if (T.L.stage < 3) { T.L.stage++; liveSet(T.L); } }
+function liveReveal() {
+  var L = T.L, c = T.data.cards.filter(function (x) { return x.id === L.order[L.i]; })[0], w = +c.work, dist = {}, right = 0;
+  L.scores = L.scores || {};
+  T.ans.forEach(function (a) {
+    var k = skey(a.me), ok = +a.w === w, s = L.scores[k] || { me: a.me, pts: 0 };
+    dist[a.w] = (dist[a.w] || 0) + 1; if (ok) { right++; s.pts += STAGE_PTS[a.stage] || 0; } L.scores[k] = s;
+  });
+  L.status = 'show'; L.ans = w; L.wname = c.name; L.dist = dist; L.right = right; liveSet(L);
+}
+function liveNext() { var L = T.L; if (L.i + 1 < L.n) liveSet(liveQ(L, L.i + 1)); else { L.status = 'end'; liveSet(L); } }
+function liveStop() {
+  if (T.L && T.L.status !== 'end' && !confirm('전체 퀴즈를 끝낼까요? 학생 화면이 원래대로 돌아가요.')) return;
+  if (T.ansOff) T.ansOff(); T.ansOff = null; T.ansQ = null;
+  liveSet(null, true); renderTeacher();
+}
+function renderLiveT() {
+  if (T.mode !== 'live' || !T.L) return;
+  var L = T.L, ans = T.ans || [], roster = T.data.cards.map(function (c) { return c.no + ' ' + c.name; }).filter(function (k) { return k !== L.writer; });
+  var answered = {}; ans.forEach(function (a) { answered[a.me] = a; });
+  var h = '<div class="tvbar"><h2>🎮 전체 퀴즈</h2>' + (L.status !== 'end' ? '<div>' + (L.i + 1) + ' / ' + L.n + '번 문제</div>' : '<div>최종 순위</div>') + '<div style="flex:1"></div>' +
+    (L.status === 'q' ? '<div>✋ <b style="color:var(--gold2);font-size:30px">' + ans.length + '</b> / ' + roster.length + '명 냈어요</div>' : '') +
+    '<button class="ghost" style="color:#fff;border-color:#fff;font-size:18px" onclick="liveStop()">' + (L.status === 'end' ? '전체 퀴즈 닫기' : '그만하기') + '</button></div>';
+  if (L.status === 'end') {
+    var rk = liveRank(L), md = ['🥇', '🥈', '🥉'];
+    h += '<div class="pod">' + [1, 0, 2].filter(function (i) { return rk[i]; }).map(function (i) {
+      return '<div style="padding-top:' + [40, 20, 10][i] + 'px"><div style="font-size:54px">' + md[i] + '</div><b>' + esc(meLabel(rk[i].me)) + '</b><div style="font-size:26px">' + rk[i].pts + '점</div></div>';
+    }).join('') + '</div>' +
+      (rk.length > 3 ? '<table style="max-width:700px;margin:0 auto;font-size:22px"><tr><th>순위</th><th>이름</th><th>점수</th></tr>' + rk.slice(3).map(function (x, i) { return '<tr><td>' + (i + 4) + '</td><td>' + esc(meLabel(x.me)) + '</td><td>' + x.pts + '</td></tr>'; }).join('') + '</table>' : '') +
+      (!rk.length ? '<div class="box center">답을 낸 학생이 없어요.</div>' : '') +
+      '<div class="center tvbtn" style="margin-top:20px"><button class="gold" onclick="liveStop()">전체 퀴즈 닫기</button></div>';
+  } else if (L.status === 'show') {
+    var c = T.data.cards.filter(function (x) { return x.id === L.order[L.i]; })[0], dist = L.dist || {};
+    var who = ans.filter(function (a) { return +a.w === L.ans; }).sort(function (a, b) { return a.stage - b.stage || a.t - b.t; });
+    h += '<div class="tvq"><div><div class="result ok pop" style="font-size:32px;margin-top:0">정답은 ' + L.ans + '번! ' + esc(workName(L.ans)) + '<br><span style="font-size:24px">' + who.length + '명이 맞혔어요</span></div>' +
+      placard(c, { full: true, title: true, sign: c.name }) +
+      '<div class="center tvbtn" style="margin-top:16px"><button class="gold" onclick="liveNext()">' + (L.i + 1 < L.n ? '다음 문제 →' : '🏁 최종 순위 보기') + '</button></div></div>' +
+      '<div><div class="works">' + WORKS.map(function (w) {
+        return '<div class="work' + (w.no === L.ans ? ' right' : '') + '"><img src="' + pic(w.no) + '"><span class="no">' + w.no + '번</span><span class="cnt">' + (dist[w.no] ? dist[w.no] + '명' : '·') + '</span></div>';
+      }).join('') + '</div>' +
+      (who.length ? '<div class="box" style="margin-top:12px;font-size:21px">🎉 ' + who.map(function (a) { return esc(meLabel(a.me)) + ' <b style="color:var(--gold)">+' + STAGE_PTS[a.stage] + '</b>'; }).join(' · ') + '</div>' : '') + '</div></div>';
+  } else {
+    var left = roster.filter(function (k) { return !answered[k]; });
+    h += '<div class="tvq"><div>' + placard(L.card, { stage: L.stage }) +
+      '<div class="center" style="margin:16px 0;font-size:26px">지금 내면 <b style="color:var(--gold);font-size:34px">' + STAGE_PTS[L.stage] + '점</b></div>' +
+      '<div class="row tvbtn" style="justify-content:center">' + (L.stage < 3 ? '<button onclick="liveHint()">🔓 힌트 더 열기 (→ ' + STAGE_PTS[L.stage + 1] + '점)</button>' : '') +
+      '<button class="gold" onclick="liveReveal()">🎉 정답 공개</button></div></div>' +
+      '<div><div class="works">' + WORKS.map(function (w) { return '<div class="work"><img src="' + pic(w.no) + '"><span class="no">' + w.no + '번</span></div>'; }).join('') + '</div>' +
+      '<div class="box" style="margin-top:12px;font-size:19px">' + (left.length ? '⏳ 아직: ' + left.map(function (k) { return esc(meLabel(k)); }).join(', ') : '✅ 모두 냈어요!') +
+      '<div style="font-size:16px;color:#8a7a55;margin-top:4px">카드 주인 ' + esc(meLabel(L.writer)) + '은(는) 이번 문제를 쉬어요</div></div></div></div>';
+  }
+  $('teacher').innerHTML = h;
+}
 
 // ===================== 시작 =====================
 (function () {
