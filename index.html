@@ -855,7 +855,9 @@ function onLive(L) {
 function liveMine(qid) { try { return JSON.parse(ls('live_' + ME.key + '_' + qid)); } catch (e) { return null; } }
 function liveRank(L) {
   var s = L.scores || {};
-  return Object.keys(s).map(function (k) { return s[k]; }).sort(function (a, b) { return b.pts - a.pts; });
+  var rk = Object.keys(s).map(function (k) { return s[k]; }).sort(function (a, b) { return b.pts - a.pts; });
+  rk.forEach(function (x) { x.rank = 1 + rk.filter(function (y) { return y.pts > x.pts; }).length; });   // 점수가 같으면 같은 등수
+  return rk;
 }
 function meLabel(me) { return String(me).replace(/^(\d+) /, '$1번 '); }
 function renderLive() {
@@ -863,9 +865,9 @@ function renderLive() {
   var h = '<div class="qhead"><h2 style="font-size:28px;color:var(--navy)">🎮 전체 퀴즈</h2>' +
     (L.status !== 'end' ? '<div style="font-size:20px">' + (L.i + 1) + ' / ' + L.n + '번 문제</div>' : '') + '<div style="flex:1"></div><div>내 점수</div><div class="score">' + sc + '</div></div>';
   if (L.status === 'end') {
-    var rk = liveRank(L), pos = rk.map(function (x) { return x.me; }).indexOf(ME.key);
+    var rk = liveRank(L), mine = rk.filter(function (x) { return x.me === ME.key; })[0];
     h += '<div class="box center"><h2 style="font-size:36px;color:var(--navy)">🏁 전체 퀴즈 끝!</h2>' +
-      '<div class="stat" style="margin:16px">내 점수<b>' + sc + '점</b></div>' + (pos >= 0 ? '<div class="stat" style="margin:16px">내 순위<b>' + (pos + 1) + '등</b></div>' : '') +
+      '<div class="stat" style="margin:16px">내 점수<b>' + sc + '점</b></div>' + (mine ? '<div class="stat" style="margin:16px">내 순위<b>' + mine.rank + '등</b></div>' : '') +
       '<div style="font-size:21px;margin-top:8px">📺 선생님 화면에서 순위를 함께 봐요!</div></div>';
   } else if (L.status === 'show') {
     var c = JSON.parse(JSON.stringify(L.card)); c.work = L.ans;
@@ -1188,9 +1190,9 @@ function renderLiveT() {
   if (L.status === 'end') {
     var rk = liveRank(L), md = ['🥇', '🥈', '🥉'];
     h += '<div class="pod">' + [1, 0, 2].filter(function (i) { return rk[i]; }).map(function (i) {
-      return '<div style="padding-top:' + [40, 20, 10][i] + 'px"><div style="font-size:54px">' + md[i] + '</div><b>' + esc(meLabel(rk[i].me)) + '</b><div style="font-size:26px">' + rk[i].pts + '점</div></div>';
+      return '<div style="padding-top:' + [40, 20, 10][Math.min(rk[i].rank, 3) - 1] + 'px"><div style="font-size:54px">' + (md[rk[i].rank - 1] || '🏅') + '</div><b>' + esc(meLabel(rk[i].me)) + '</b><div style="font-size:26px">' + rk[i].pts + '점</div></div>';
     }).join('') + '</div>' +
-      (rk.length > 3 ? '<table style="max-width:700px;margin:0 auto;font-size:22px"><tr><th>순위</th><th>이름</th><th>점수</th></tr>' + rk.slice(3).map(function (x, i) { return '<tr><td>' + (i + 4) + '</td><td>' + esc(meLabel(x.me)) + '</td><td>' + x.pts + '</td></tr>'; }).join('') + '</table>' : '') +
+      (rk.length > 3 ? '<table style="max-width:700px;margin:0 auto;font-size:22px"><tr><th>순위</th><th>이름</th><th>점수</th></tr>' + rk.slice(3).map(function (x, i) { return '<tr><td>' + x.rank + '</td><td>' + esc(meLabel(x.me)) + '</td><td>' + x.pts + '</td></tr>'; }).join('') + '</table>' : '') +
       (!rk.length ? '<div class="box center">답을 낸 학생이 없어요.</div>' : '') +
       '<div class="center tvbtn" style="margin-top:20px"><button class="gold" onclick="liveStop()">전체 퀴즈 닫기</button></div>';
   } else if (L.status === 'show') {
